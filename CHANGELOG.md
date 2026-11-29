@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.1](https://github.com/gr8monk3ys/moneta/compare/v1.1.0...v1.1.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **deps:** clear Dependabot alerts (vitest, glob, minimatch) ([#116](https://github.com/gr8monk3ys/moneta/issues/116)) ([ee11088](https://github.com/gr8monk3ys/moneta/commit/ee110888ae52b56991a38cc02d038d9e00c3b0ed))
+* **deps:** clear Dependabot alerts for vitest/mocker, glob and minimatch ([ee11088](https://github.com/gr8monk3ys/moneta/commit/ee110888ae52b56991a38cc02d038d9e00c3b0ed))
+* give Moneta a PNG share image, favicon.ico and apple-touch-icon ([#123](https://github.com/gr8monk3ys/moneta/issues/123)) ([2194c6e](https://github.com/gr8monk3ys/moneta/commit/2194c6e7f906fd644a9487407a8076bfcd064425))
+
 ## [1.1.0](https://github.com/gr8monk3ys/moneta/compare/v1.0.0...v1.1.0) (2026-11-09)
 
 
