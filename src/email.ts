@@ -32,11 +32,10 @@ export function createEmailService(options: { nodeEnv: string }): EmailService {
     }
 
     return {
-      sendPasswordResetCode: async ({ to, code, expiresAt }) => {
+      sendPasswordResetCode: async ({ to, expiresAt }) => {
         logInfo({
           message: 'password_reset_email',
           to,
-          code,
           expiresAt,
           note: 'SMTP is not configured; using console email service.'
         });

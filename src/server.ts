@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { bootstrapFromEnv, parseIntOrDefault } from './bootstrap.js';
+import './instrument.js';
 import { logError, logInfo } from './logger.js';
 import type { UserRepository } from './repository.js';
 
@@ -34,6 +34,8 @@ async function closeServer(server: Server): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  // Imported here, after ./instrument.js has run, so Sentry instruments Express and pg.
+  const { bootstrapFromEnv, parseIntOrDefault } = await import('./bootstrap.js');
   const port = parseIntOrDefault(process.env.PORT, 3000);
   const { app, repository, refreshTokenPruneIntervalSeconds, close } = await bootstrapFromEnv();
   const pruneInterval = startRefreshTokenPruner(repository, refreshTokenPruneIntervalSeconds);
