@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/node';
-import { scrubEvent } from './sentryScrub.js';
+import { scrubBreadcrumb, scrubEvent } from './sentryScrub.js';
 
 // Sentry has to start before Express, pg and http are loaded so it can instrument them, so the
 // entry points (api/index.ts, src/server.ts) import this first and load the app afterwards.
@@ -21,6 +21,7 @@ if (dsn) {
     },
     integrations: [Sentry.httpIntegration({ maxRequestBodySize: 'none' })],
     beforeSend: scrubEvent,
-    beforeSendTransaction: scrubEvent
+    beforeSendTransaction: scrubEvent,
+    beforeBreadcrumb: scrubBreadcrumb
   });
 }
