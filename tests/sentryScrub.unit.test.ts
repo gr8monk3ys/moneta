@@ -1,6 +1,6 @@
 import type { Breadcrumb, Event } from '@sentry/node';
 import { describe, expect, it } from 'vitest';
-import { scrubBreadcrumb, scrubEvent } from '../src/sentryScrub.js';
+import { scrubBreadcrumb, scrubEvent, scrubString } from '../src/sentryScrub.js';
 
 const TOKEN = 's3cr3t-tok';
 
@@ -97,5 +97,36 @@ describe('secret keys and query values', () => {
     expect(JSON.stringify(scrubbed)).not.toContain(SECRET);
     expect(scrubbed.request?.url).toBe('https://x.test/verify?verificationCode=[Filtered]&tab=1');
     expect(scrubbed.transaction).toBe('GET /verify?otpCode=[Filtered]&tab=1');
+  });
+});
+
+describe('status and error codes', () => {
+  it('exempts them from the code rule only', () => {
+    const extra = {
+      token_error_code: 't',
+      otp_status_code: 'o',
+      password_errorCode: 'p',
+      status_code: 500,
+      'http.response.status_code': 502,
+      errorCode: 'E42',
+    };
+    expect(scrubEvent(({ extra } as unknown as Event)).extra).toEqual({
+      token_error_code: '[Filtered]',
+      otp_status_code: '[Filtered]',
+      password_errorCode: '[Filtered]',
+      status_code: 500,
+      'http.response.status_code': 502,
+      errorCode: 'E42',
+    });
+  });
+});
+
+describe('nested query pairs', () => {
+  it('finds a secret pair nested in a kept value, raw or encoded', () => {
+    for (const url of ['/login?next=/reset?token=S3CR3T', '/login?next=%2Freset%3Ftoken%3DS3CR3T', 'a=b=token=S3CR3T']) {
+      expect(scrubString(url)).not.toContain('S3CR3T');
+    }
+    expect(scrubString('/login?next=/reset?token=S3CR3T')).toBe('/login?next=/reset?token=[Filtered]');
+    expect(scrubString('/login?next=%2Fdecks%3Ftab%3D1')).toBe('/login?next=%2Fdecks%3Ftab%3D1');
   });
 });
