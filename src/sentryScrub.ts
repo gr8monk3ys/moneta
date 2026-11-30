@@ -27,17 +27,23 @@ function decode(key: string): string {
   }
 }
 
+// Bounds the work on any one string: nested values are followed this deep (deeper ones that could
+// hold a pair are masked), and longer strings are cut first.
+const MAX_DEPTH = 3;
+const MAX_LENGTH = 8192;
+
 /** Any string (URL, transaction name, message, tag) with secret path segments and query values replaced. */
-export function scrubString(value: string): string {
-  let out = value;
+export function scrubString(value: string, depth = 0): string {
+  let out = value.length > MAX_LENGTH ? `${value.slice(0, MAX_LENGTH)}…[truncated]` : value;
   for (const [pattern, placeholder] of SECRET_PATHS) out = out.replace(pattern, placeholder);
   return out.replace(QUERY_PAIR, (pair: string, lead: string, key: string, raw: string) => {
     if (isSecretParam(decode(key))) return `${lead}${key}=[Filtered]`;
-    const nested = scrubString(raw);
-    if (nested !== raw) return `${lead}${key}=${nested}`;
-    // A kept value may be an encoded URL with its own secrets (next=%2Freset%3Ftoken%3DS).
-    const decoded = decode(raw);
-    return decoded !== raw && scrubString(decoded) !== decoded ? `${lead}${key}=[Filtered]` : pair;
+    if (depth >= MAX_DEPTH) return /[=?%]/.test(raw) ? `${lead}${key}=[Filtered]` : pair;
+    const nested = scrubString(raw, depth + 1);
+    // A value may also be an encoded URL with its own secrets (next=%2Freset%3Ftoken%3DS).
+    const decoded = decode(nested);
+    if (decoded !== nested && scrubString(decoded, depth + 1) !== decoded) return `${lead}${key}=[Filtered]`;
+    return `${lead}${key}=${nested}`;
   });
 }
 
@@ -66,7 +72,7 @@ function scrubDeep(value: unknown): unknown {
 }
 
 /** `beforeSend` and `beforeSendTransaction`: no bodies, no console breadcrumbs, cookies or auth headers, and no secrets in any string. */
-export function scrubEvent<T extends Event>(event: T): T {
+function scrubEventUnsafe<T extends Event>(event: T): T {
   if (event.request) {
     const request = { ...event.request };
     delete request.data;
@@ -87,8 +93,42 @@ export function scrubEvent<T extends Event>(event: T): T {
   return scrubDeep(event) as T;
 }
 
+/** What is sent when scrubbing fails: that an error happened, and nothing else that could leak. */
+function redactedEvent<T extends Event>(event: T): T {
+  const minimal: Event = { message: '[Filtered: scrubbing failed]' };
+  try {
+    const type = event.exception?.values?.[0]?.type;
+    Object.assign(minimal, {
+      event_id: event.event_id,
+      type: event.type,
+      timestamp: event.timestamp,
+      level: event.level,
+      platform: event.platform,
+      release: event.release,
+      environment: event.environment,
+      ...(type ? { exception: { values: [{ type, value: '[Filtered]' }] } } : {}),
+    });
+  } catch {
+    // Even the minimal fields could not be read; the message alone still says an error happened.
+  }
+  return minimal as T;
+}
+
+/** `beforeSend` and `beforeSendTransaction`: no bodies, cookies or auth headers, and no secrets in any string. */
+export function scrubEvent<T extends Event>(event: T): T {
+  try {
+    return scrubEventUnsafe(event);
+  } catch {
+    return redactedEvent(event);
+  }
+}
+
 /** `beforeBreadcrumb`: console breadcrumbs carry whatever was logged, so they are dropped. */
 export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
   if (breadcrumb.category === 'console') return null;
-  return scrubDeep(breadcrumb) as Breadcrumb;
+  try {
+    return scrubDeep(breadcrumb) as Breadcrumb;
+  } catch {
+    return { category: breadcrumb.category, level: breadcrumb.level, timestamp: breadcrumb.timestamp, message: '[Filtered]' };
+  }
 }
