@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { bootstrapFromEnv, type BootstrappedApp } from '../src/bootstrap.js';
+import '../src/instrument.js';
+import type { BootstrappedApp } from '../src/bootstrap.js';
 
 // One bootstrap per instance, shared across invocations. Migrations run inside
 // bootstrapFromEnv under a Postgres advisory lock, so parallel cold starts
@@ -8,7 +9,8 @@ import { bootstrapFromEnv, type BootstrappedApp } from '../src/bootstrap.js';
 let bootstrapped: Promise<BootstrappedApp> | undefined;
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  bootstrapped ??= bootstrapFromEnv().catch((error: unknown) => {
+  // Imported here, after src/instrument.js has run, so Sentry instruments Express and pg.
+  bootstrapped ??= import('../src/bootstrap.js').then(({ bootstrapFromEnv }) => bootstrapFromEnv()).catch((error: unknown) => {
     bootstrapped = undefined;
     throw error;
   });
