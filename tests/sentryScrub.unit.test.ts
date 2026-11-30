@@ -62,3 +62,13 @@ describe('scrubBreadcrumb', () => {
     expect(JSON.stringify(scrubBreadcrumb(http))).not.toContain(TOKEN);
   });
 });
+
+describe('request.query_string', () => {
+  it('filters secret values in string, object and [key, value] pair forms', () => {
+    const scrub = (query_string: unknown) =>
+      scrubEvent({ request: { url: 'https://x/a', query_string } } as unknown as Event).request?.query_string;
+    expect(scrub('code=abc&tab=1&sig=zz')).toBe('code=[Filtered]&tab=1&sig=[Filtered]');
+    expect(scrub({ code: 'abc', tab: '1', key: 'k' })).toEqual({ code: '[Filtered]', tab: '1', key: '[Filtered]' });
+    expect(scrub([['code', 'abc'], ['tab', '1'], ['signature', 's']])).toEqual([['code', '[Filtered]'], ['tab', '1'], ['signature', '[Filtered]']]);
+  });
+});

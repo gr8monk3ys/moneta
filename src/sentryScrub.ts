@@ -4,7 +4,7 @@ import type { Breadcrumb, Event } from '@sentry/node';
 // request bodies, sessions in cookies and the Authorization header, and reset codes or tokens
 // can turn up in any logged or thrown string.
 const DROPPED_HEADERS = new Set(['authorization', 'cookie', 'set-cookie']);
-const SECRET_KEY = /token|password|secret|authorization/i;
+const SECRET_KEY = /token|password|secret|authorization|^code$|^otp$/i;
 const SECRET_PATHS: Array<[RegExp, string]> = [[/\/tokens\/[^/?#\s"']+/g, '/tokens/[token]']];
 const SECRET_PARAM = /(^|[?&\s])(token|code|otp|refresh_token|access_token)=[^&#\s"']*/gi;
 
@@ -25,12 +25,36 @@ function scrubDeep(value: unknown): unknown {
   );
 }
 
+// Sentry sends request.query_string as a string, an object, or an array of [key, value] pairs.
+const QUERY_SECRET_KEY = /^(token|code|otp|refresh_token|access_token|secret|password|key|sig|signature)$/i;
+
+function scrubQueryPairs(pairs: unknown[]): unknown[] {
+  return pairs.map((pair) =>
+    Array.isArray(pair) && typeof pair[0] === 'string' && QUERY_SECRET_KEY.test(pair[0]) ? [pair[0], '[Filtered]'] : pair
+  );
+}
+
+export function scrubQueryString(qs: unknown): unknown {
+  if (typeof qs === 'string') {
+    const pairs = scrubQueryPairs(qs.split('&').map((pair) => pair.split('=')))
+      .map((pair) => (pair as string[]).join('='))
+      .join('&');
+    return scrubString(pairs);
+  }
+  if (Array.isArray(qs)) return scrubQueryPairs(qs);
+  if (qs !== null && typeof qs === 'object') {
+    return Object.fromEntries(Object.entries(qs).map(([key, value]) => [key, QUERY_SECRET_KEY.test(key) ? '[Filtered]' : value]));
+  }
+  return qs;
+}
+
 /** Used as both `beforeSend` and `beforeSendTransaction`. */
 export function scrubEvent<T extends Event>(event: T): T {
   if (event.request) {
     const request = { ...event.request };
     delete request.data;
     delete request.cookies;
+    if (request.query_string !== undefined) request.query_string = scrubQueryString(request.query_string) as typeof request.query_string;
     if (request.headers) {
       request.headers = Object.fromEntries(
         Object.entries(request.headers).filter(([name]) => !DROPPED_HEADERS.has(name.toLowerCase()))
