@@ -8,6 +8,7 @@ import { createApp } from './app.js';
 import { createBillingVerifier } from './billing.verification.js';
 import { createEmailService } from './email.js';
 import { logError, logInfo } from './logger.js';
+import { withVerifyFullSslmode } from './pgSslmode.js';
 import { MigrationRunner } from './migrations.js';
 import { InMemoryUserRepository } from './repository.memory.js';
 import { PostgresUserRepository } from './repository.postgres.js';
@@ -74,7 +75,7 @@ async function createRepository(nodeEnv: string): Promise<RepositoryResources> {
   // -pooler host). Use the direct URL for the migration pass when the
   // platform provides one; request traffic stays on the pooled URL.
   const migrationUrl = process.env.DATABASE_URL_UNPOOLED ?? databaseUrl;
-  const migrationPool = new Pool({ connectionString: migrationUrl, max: 1 });
+  const migrationPool = new Pool({ connectionString: withVerifyFullSslmode(migrationUrl), max: 1 });
   try {
     const migrationRunner = new MigrationRunner(migrationPool, path.resolve(process.cwd(), 'migrations'));
     await migrationRunner.run();
@@ -82,7 +83,7 @@ async function createRepository(nodeEnv: string): Promise<RepositoryResources> {
     await migrationPool.end();
   }
 
-  const pool = new Pool({ connectionString: databaseUrl });
+  const pool = new Pool({ connectionString: withVerifyFullSslmode(databaseUrl) });
 
   return {
     repository: new PostgresUserRepository(pool),
