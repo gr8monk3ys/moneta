@@ -72,3 +72,30 @@ describe('request.query_string', () => {
     expect(scrub([['code', 'abc'], ['tab', '1'], ['signature', 's']])).toEqual([['code', '[Filtered]'], ['tab', '1'], ['signature', '[Filtered]']]);
   });
 });
+
+describe('secret keys and query values', () => {
+  it('masks otpCode, verificationCode and reset_code but keeps status_code and error_code', () => {
+    const scrubbed = scrubEvent(({
+      extra: { otpCode: '1', verificationCode: '2', reset_code: '3', status_code: 500, error_code: 'E42' },
+      contexts: { response: { status_code: 502 } },
+    } as unknown as Event));
+    expect(scrubbed.extra).toEqual({ otpCode: '[Filtered]', verificationCode: '[Filtered]', reset_code: '[Filtered]', status_code: 500, error_code: 'E42' });
+    expect(scrubbed.contexts).toEqual({ response: { status_code: 502 } });
+  });
+
+  it('filters secret query values in request.url, breadcrumbs, span URLs and the transaction name', () => {
+    const SECRET = 'q-s3cr3t';
+    const scrubbed = scrubEvent(({
+      transaction: `GET /verify?otpCode=${SECRET}&tab=1`,
+      request: { url: `https://x.test/verify?verificationCode=${SECRET}&tab=1` },
+      breadcrumbs: [
+        { category: 'navigation', data: { from: `/a?reset_code=${SECRET}`, to: `/b?sig=${SECRET}` } },
+        { category: 'fetch', data: { url: `https://api.test/x?access_token=${SECRET}&page=2` } },
+      ],
+      spans: [{ data: { 'url.full': `https://api.test/x?key=${SECRET}`, 'http.url': `/x?password=${SECRET}` } }],
+    } as unknown as Event));
+    expect(JSON.stringify(scrubbed)).not.toContain(SECRET);
+    expect(scrubbed.request?.url).toBe('https://x.test/verify?verificationCode=[Filtered]&tab=1');
+    expect(scrubbed.transaction).toBe('GET /verify?otpCode=[Filtered]&tab=1');
+  });
+});
