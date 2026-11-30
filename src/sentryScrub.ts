@@ -11,9 +11,9 @@ const DROPPED_HEADERS = new Set(['authorization', 'cookie', 'set-cookie']);
 const SECRET_KEY = /token|password|secret|authorization|cookie|otp/i;
 const CODE_KEY = /code$/i;
 const STATUS_CODE_KEY = /(^|[._-])(status|error)[_.-]?code$/i;
-// The value stops at `?` and `=` too, so a pair nested in a value (`next=/reset?token=S`,
-// `a=b=token=S`) is scanned on its own.
-const QUERY_PAIR = /(^|[?&=\s])([^\s=&#?"']+)=([^&#?=\s"']*)/g;
+// A value runs to the next `&`, `#`, whitespace or quote. A secret key masks all of it; any other
+// value is scanned again for pairs nested in it (`next=/reset?token=S`, `a=b=token=S`).
+const QUERY_PAIR = /(^|[?&=\s])([^\s=&#?"']+)=([^&#\s"']*)/g;
 
 const isSecretKey = (key: string) =>
   SECRET_KEY.test(key) || (CODE_KEY.test(key) && !STATUS_CODE_KEY.test(key));
@@ -33,6 +33,8 @@ export function scrubString(value: string): string {
   for (const [pattern, placeholder] of SECRET_PATHS) out = out.replace(pattern, placeholder);
   return out.replace(QUERY_PAIR, (pair: string, lead: string, key: string, raw: string) => {
     if (isSecretParam(decode(key))) return `${lead}${key}=[Filtered]`;
+    const nested = scrubString(raw);
+    if (nested !== raw) return `${lead}${key}=${nested}`;
     // A kept value may be an encoded URL with its own secrets (next=%2Freset%3Ftoken%3DS).
     const decoded = decode(raw);
     return decoded !== raw && scrubString(decoded) !== decoded ? `${lead}${key}=[Filtered]` : pair;

@@ -130,3 +130,12 @@ describe('nested query pairs', () => {
     expect(scrubString('/login?next=%2Fdecks%3Ftab%3D1')).toBe('/login?next=%2Fdecks%3Ftab%3D1');
   });
 });
+
+describe('secret query values', () => {
+  it('are masked whole, = and ? included', () => {
+    expect(scrubString('token=ab=cd')).toBe('token=[Filtered]');
+    expect(scrubString('token=ab?x=1')).toBe('token=[Filtered]');
+    expect(scrubString('code=a=b&next=ok')).toBe('code=[Filtered]&next=ok');
+    expect(scrubString('/cb?code=a=b&next=ok#top')).toBe('/cb?code=[Filtered]&next=ok#top');
+  });
+});
