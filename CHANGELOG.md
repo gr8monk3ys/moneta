@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.2.0](https://github.com/gr8monk3ys/moneta/compare/v1.1.1...v1.2.0) (2026-11-30)
+
+
+### Features
+
+* add Sentry error monitoring to the API ([#126](https://github.com/gr8monk3ys/moneta/issues/126)) ([db13219](https://github.com/gr8monk3ys/moneta/commit/db13219385f8a33605113f4d329ada1b29135160))
+
+
+### Bug Fixes
+
+* **api:** trust exactly one proxy hop for rate limiting ([#122](https://github.com/gr8monk3ys/moneta/issues/122)) ([4680e74](https://github.com/gr8monk3ys/moneta/commit/4680e74ee2de88df56d7de04a4951be3a89a1d7a))
+* **db:** name sslmode=verify-full for pg instead of require ([3111d66](https://github.com/gr8monk3ys/moneta/commit/3111d66b163dcccafe2e49338f33ff1bed4a5c40))
+* **db:** pin sslmode=verify-full for the pg pools ([#124](https://github.com/gr8monk3ys/moneta/issues/124)) ([3111d66](https://github.com/gr8monk3ys/moneta/commit/3111d66b163dcccafe2e49338f33ff1bed4a5c40))
+* scrub encoded secrets next to malformed escapes in Sentry events ([#127](https://github.com/gr8monk3ys/moneta/issues/127)) ([b0d5aa2](https://github.com/gr8monk3ys/moneta/commit/b0d5aa2eadc4e0c957ead2356671c0065e48aa8d))
+* scrub encoded secrets next to malformed escapes; cut after scrubbing ([b0d5aa2](https://github.com/gr8monk3ys/moneta/commit/b0d5aa2eadc4e0c957ead2356671c0065e48aa8d))
+
 ## [1.1.1](https://github.com/gr8monk3ys/moneta/compare/v1.1.0...v1.1.1) (2026-11-29)
 
 
