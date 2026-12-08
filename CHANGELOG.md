@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.0](https://github.com/gr8monk3ys/moneta/compare/v1.2.0...v1.3.0) (2026-12-08)
+
+
+### Features
+
+* **mobile:** upgrade to Expo SDK 58 to clear the tar advisories ([#139](https://github.com/gr8monk3ys/moneta/issues/139)) ([0f6211d](https://github.com/gr8monk3ys/moneta/commit/0f6211dde19b1a86f78bae5235001a990e29f809))
+
+
+### Bug Fixes
+
+* **deps:** clear the critical cross-spawn and high minimatch advisories ([#136](https://github.com/gr8monk3ys/moneta/issues/136)) ([5a5424a](https://github.com/gr8monk3ys/moneta/commit/5a5424acfd0a41aa9d65b74df1a908f8f3322629))
+
 ## [1.2.0](https://github.com/gr8monk3ys/moneta/compare/v1.1.1...v1.2.0) (2026-11-30)
 
 
