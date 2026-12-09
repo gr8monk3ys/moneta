@@ -24,8 +24,8 @@
   - `KEEP_RELEASES` (defaults to `5`; must be >= 2)
 
 ## Alerting
-- `.github/workflows/alerts.yml` posts webhook notifications on CI/deploy failures.
-- Configure `ALERT_WEBHOOK_URL` as a repository secret.
+- `.github/workflows/alerts.yml` keeps one GitHub issue per workflow (CI, Deploy Staging) that fails on `main`: opened on the first failure, updated on repeats, closed when the workflow passes again.
+- It also posts a webhook notification on every CI/deploy failure once `ALERT_WEBHOOK_URL` is set as a repository secret.
 - Runtime alert rules for production are defined in `ops/prometheus/moneta-alert-rules.yml`.
 - Production observability setup (metrics, probes, log retention/correlation) is documented in `docs/observability-production-setup.md`.
 
