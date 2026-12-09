@@ -7,16 +7,26 @@ on:
     workflows: ["CI", "Deploy Staging"]
     types: [completed]
 
+# Keyed on the watched workflow so its alerts run in order: github.ref is the
+# default branch for every workflow_run, whichever branch the run was on.
 concurrency:
-  group: alerts-${{ github.ref }}
-  cancel-in-progress: true
+  group: alerts-${{ github.event.workflow_run.name }}
+  cancel-in-progress: false
 
 jobs:
   notify:
-    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    # A default-branch success also runs, to close the issue a failure opened.
+    if: >-
+      ${{ github.event.workflow_run.conclusion == 'failure' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_branch == github.event.repository.default_branch) }}
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
     steps:
       - name: Send webhook alert
+        if: github.event.workflow_run.conclusion == 'failure'
         env:
           ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
           WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
@@ -29,3 +39,35 @@ jobs:
 
           payload="{\"text\":\"Moneta workflow failed: ${WORKFLOW_NAME} - ${RUN_URL}\"}"
           curl -X POST -H 'Content-type: application/json' --data "$payload" "$ALERT_WEBHOOK_URL"
+
+      - name: Open, update or close the failure issue
+        # Pull request failures show on the pull request; the issue tracks the default branch.
+        if: >-
+          ${{ github.event.workflow_run.event != 'pull_request' &&
+          github.event.workflow_run.head_branch == github.event.repository.default_branch }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_TITLE: ${{ github.event.workflow_run.name }} is failing on ${{ github.event.repository.default_branch }}
+          ISSUE_BODY: The ${{ github.event.workflow_run.name }} workflow failed on ${{ github.event.repository.default_branch }}.
+          OUTCOME: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          number="$(gh issue list --state open --search "\"$ISSUE_TITLE\" in:title" \
+            --json number,title --jq '[.[] | select(.title == env.ISSUE_TITLE)][0].number // empty')"
+
+          case "$OUTCOME" in
+            success)
+              if [ -n "$number" ]; then
+                gh issue close "$number" --comment "Passing again: $RUN_URL"
+              fi
+              ;;
+            failure)
+              body="$ISSUE_BODY Latest failing run: $RUN_URL"
+              if [ -n "$number" ]; then
+                gh issue edit "$number" --body "$body"
+              else
+                gh issue create --title "$ISSUE_TITLE" --body "$body"
+              fi
+              ;;
+          esac
