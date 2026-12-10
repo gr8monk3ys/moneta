@@ -14,6 +14,7 @@ verify-report artifact. Exits non-zero if a report
 is missing, unreadable, of an unknown shape, or holds zero tests, so evidence
 can never be faked by a runner that silently ran nothing.
 """
+
 import json
 import os
 import sys
@@ -23,7 +24,9 @@ import xml.etree.ElementTree as ET
 def junit(path):
     """Counts plus IDs (<classname>::<name>) of the passing test cases."""
     cases = list(ET.parse(path).getroot().iter("testcase"))
-    failed = sum(1 for c in cases if c.find("failure") is not None or c.find("error") is not None)
+    failed = sum(
+        1 for c in cases if c.find("failure") is not None or c.find("error") is not None
+    )
     skipped = sum(1 for c in cases if c.find("skipped") is not None)
     ids = {
         "{}::{}".format(c.get("classname", ""), c.get("name", ""))
@@ -43,10 +46,19 @@ def from_json(path):
             rel = os.path.relpath(f.get("name") or f.get("testFilePath") or "")
             for a in f.get("assertionResults", []):
                 if a.get("status") == "passed":
-                    name = a.get("fullName") or " ".join(a.get("ancestorTitles", []) + [a.get("title", "")])
+                    name = a.get("fullName") or " ".join(
+                        a.get("ancestorTitles", []) + [a.get("title", "")]
+                    )
                     ids.add(rel + "::" + name)
-        return (data["numTotalTests"], data["numPassedTests"], data["numFailedTests"], skipped), ids
-    if "stats" in data and "expected" in data["stats"]:  # Playwright; ID: <file>::<title path>
+        return (
+            data["numTotalTests"],
+            data["numPassedTests"],
+            data["numFailedTests"],
+            skipped,
+        ), ids
+    if (
+        "stats" in data and "expected" in data["stats"]
+    ):  # Playwright; ID: <file>::<title path>
         s = data["stats"]
         passed = s["expected"] + s.get("flaky", 0)
         failed, skipped = s["unexpected"], s.get("skipped", 0)
@@ -54,12 +66,21 @@ def from_json(path):
 
         def walk(suite, path):
             for spec in suite.get("specs", []):
-                if any(t.get("status") in ("expected", "flaky") for t in spec.get("tests", [])):
-                    ids.add("{}::{}".format(spec.get("file", ""), " > ".join(path + [spec["title"]])))
+                if any(
+                    t.get("status") in ("expected", "flaky")
+                    for t in spec.get("tests", [])
+                ):
+                    ids.add(
+                        "{}::{}".format(
+                            spec.get("file", ""), " > ".join(path + [spec["title"]])
+                        )
+                    )
             for child in suite.get("suites", []):
                 walk(child, path + [child.get("title", "")])
 
-        for file_suite in data.get("suites", []):  # top-level suite title is the file itself
+        for file_suite in data.get(
+            "suites", []
+        ):  # top-level suite title is the file itself
             walk(file_suite, [])
         return (passed + failed + skipped, passed, failed, skipped), ids
     raise ValueError("unknown JSON report shape")
@@ -78,7 +99,9 @@ def main(argv):
         passed_ids |= ids
     if totals[0] == 0:
         sys.exit(f"verify_summary: {stage} reported zero tests")
-    line = "VERIFY stage={} tests={} passed={} failed={} skipped={}".format(stage, *totals)
+    line = "VERIFY stage={} tests={} passed={} failed={} skipped={}".format(
+        stage, *totals
+    )
     print(line)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
@@ -89,7 +112,14 @@ def main(argv):
         os.makedirs(stage_dir, exist_ok=True)
         keys = ("tests", "passed", "failed", "skipped")
         with open(os.path.join(stage_dir, stage + ".json"), "w", encoding="utf-8") as f:
-            json.dump({"stage": stage, **dict(zip(keys, totals)), "passed_ids": sorted(passed_ids)}, f)
+            json.dump(
+                {
+                    "stage": stage,
+                    **dict(zip(keys, totals)),
+                    "passed_ids": sorted(passed_ids),
+                },
+                f,
+            )
             f.write("\n")
 
 
