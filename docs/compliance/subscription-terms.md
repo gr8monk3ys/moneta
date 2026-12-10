@@ -61,4 +61,4 @@ Subscriptions unlock app features only. They do not change the educational-only 
 
 ## 11. Contact
 
-Support contact: lorenzosca7@protonmail.ch
+Support contact: lorenzosca7+moneta@gmail.com

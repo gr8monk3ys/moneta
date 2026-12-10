@@ -75,7 +75,7 @@ function pageShell(title: string, bodyHtml: string): string {
       <article>
 ${bodyHtml}
       </article>
-      <footer>Questions about this policy: <a href="mailto:lorenzosca7@protonmail.ch">lorenzosca7@protonmail.ch</a> · <a href="/">moneta home</a></footer>
+      <footer>Questions about this policy: <a href="mailto:lorenzosca7+moneta@gmail.com">lorenzosca7+moneta@gmail.com</a> · <a href="/">moneta home</a></footer>
     </div>
   </body>
 </html>

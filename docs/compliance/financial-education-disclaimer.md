@@ -44,4 +44,4 @@ Paid subscriptions unlock app features only. They do not change the educational-
 
 ## 9. Contact
 
-Support contact: lorenzosca7@protonmail.ch
+Support contact: lorenzosca7+moneta@gmail.com

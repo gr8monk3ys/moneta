@@ -1708,7 +1708,8 @@ describe('Moneta API auth + learning flow', () => {
 
     const terms = await request(app).get('/legal/terms-of-service');
     expect(terms.status).toBe(200);
-    expect(terms.text).toContain('lorenzosca7@protonmail.ch');
+    expect(terms.text).toContain('lorenzosca7+moneta@gmail.com');
+    expect(terms.text).not.toContain('protonmail');
 
     const unknown = await request(app).get('/legal/not-a-policy');
     expect(unknown.status).toBe(404);

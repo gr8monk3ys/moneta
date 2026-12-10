@@ -86,5 +86,5 @@ Users may stop using the service at any time and may request account deletion th
 
 ## 12. Contact
 
-- Support contact: lorenzosca7@protonmail.ch
+- Support contact: lorenzosca7+moneta@gmail.com
 - Legal entity and address: Lorenzo Scaturchio, operating as an individual
