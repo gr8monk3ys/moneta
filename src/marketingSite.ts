@@ -9,6 +9,22 @@ const curriculumStats = {
   levels: new Set(lessons.map((lesson) => lesson.level)).size
 };
 
+// One list for the visible FAQ and its FAQPage JSON-LD, so the two can't disagree.
+const FAQ = [
+  {
+    question: 'Who is Moneta for?',
+    answer: 'Beginners, early planners, and anyone who wants a clearer path into personal finance without being talked down to or pushed into hype.'
+  },
+  {
+    question: 'What does Moneta Pro unlock?',
+    answer: 'Advanced tracks, deeper review access, and premium learning features for people who want more than the free path.'
+  },
+  {
+    question: 'Does Moneta tell users what to buy or invest in?',
+    answer: 'No. The app is explicitly education-first and stays on the non-advisory side of the line.'
+  }
+];
+
 interface MarketingLink {
   href: string;
   label: string;
@@ -20,7 +36,7 @@ function readOptionalUrl(envName: string): string | null {
   return value ? value : null;
 }
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
@@ -29,7 +45,7 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;');
 }
 
-function resolveBaseUrl(req: Request): string {
+export function resolveBaseUrl(req: Request): string {
   return `${req.protocol}://${req.get('host') ?? 'localhost'}`;
 }
 
@@ -69,9 +85,54 @@ function renderAnchor(link: MarketingLink, className: string): string {
   return `<a class="${className}" href="${escapeHtml(link.href)}"${target}${rel}>${escapeHtml(link.label)}</a>`;
 }
 
+// Search and AI answer bots that cite pages. A bot that matches a named group
+// ignores the * group, so every group repeats the same rules.
+const CRAWLERS = [
+  '*',
+  'OAI-SearchBot', 'ChatGPT-User', 'GPTBot',
+  'Claude-SearchBot', 'Claude-User', 'ClaudeBot',
+  'PerplexityBot', 'Perplexity-User',
+  'Google-Extended', 'Applebot-Extended', 'Bingbot', 'DuckAssistBot', 'Amzn-SearchBot', 'MistralAI-User'
+];
+const PRIVATE_PATHS = ['/api/', '/internal/', '/metrics', '/health', '/ready'];
+
 export function renderRobotsTxt(req: Request): string {
   const baseUrl = resolveBaseUrl(req);
-  return `User-agent: *\nAllow: /\nSitemap: ${baseUrl}/sitemap.xml\n`;
+  const rules = ['Allow: /', ...PRIVATE_PATHS.map((path) => `Disallow: ${path}`)].join('\n');
+  const groups = CRAWLERS.map((bot) => `User-agent: ${bot}\n${rules}`).join('\n\n');
+  return `${groups}\n\nSitemap: ${baseUrl}/sitemap.xml\n`;
+}
+
+export function renderLlmsTxt(req: Request): string {
+  const baseUrl = resolveBaseUrl(req);
+  return `# Moneta
+
+> Moneta is a finance learning app for iOS and Android: 5-minute lessons, daily review, and a guided path from budgeting basics to long-term wealth concepts. Educational only, not financial advice.
+
+## Who it is for
+
+Beginners, early planners, and anyone who wants a clear path into personal finance.
+
+## How it works
+
+- A placement check meets learners where they are.
+- A guided path of ${curriculumStats.lessons} lessons across ${curriculumStats.levels} levels, from F1 Foundations (cash flow, budgeting, banking, interest) to F6 Analyst Mode (statements and macro context).
+- Daily review revisits concepts over time so they stick.
+- Progress, streaks and mastery signals.
+
+## Pricing
+
+A free learning path. Moneta Pro unlocks advanced tracks, deeper review and premium learning features.
+
+## Pages
+
+- [Home](${baseUrl}/)
+- [Privacy policy](${baseUrl}/legal/privacy-policy)
+- [Terms of service](${baseUrl}/legal/terms-of-service)
+- [Financial education disclaimer](${baseUrl}/legal/financial-education-disclaimer)
+
+Made by Lorenzo Scaturchio (https://lscaturchio.xyz)
+`;
 }
 
 export function renderSitemapXml(req: Request): string {
@@ -99,18 +160,41 @@ export function renderMarketingPage(req: Request): string {
   const canonicalUrl = `${baseUrl}/`;
   const socialImageUrl = `${baseUrl}/marketing/og-image.png`;
   const { primary, secondary, legal } = resolveLaunchLinks();
+  const person = {
+    '@type': 'Person',
+    '@id': 'https://lscaturchio.xyz/#person',
+    name: 'Lorenzo Scaturchio',
+    url: 'https://lscaturchio.xyz',
+    sameAs: ['https://github.com/gr8monk3ys', 'https://linkedin.com/in/lorenzo-scaturchio']
+  };
   const structuredData = {
     '@context': 'https://schema.org',
-    '@type': 'MobileApplication',
-    name: 'Moneta',
-    applicationCategory: 'EducationApplication',
-    operatingSystem: 'iOS, Android',
-    description: 'Moneta helps people build money confidence with 5-minute finance lessons, daily review, and a guided path from budgeting basics to long-term wealth concepts.',
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD'
-    }
+    '@graph': [
+      {
+        '@type': 'MobileApplication',
+        name: 'Moneta',
+        url: canonicalUrl,
+        applicationCategory: 'EducationApplication',
+        operatingSystem: 'iOS, Android',
+        description: 'Moneta helps people build money confidence with 5-minute finance lessons, daily review, and a guided path from budgeting basics to long-term wealth concepts.',
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD'
+        },
+        creator: { '@id': person['@id'] }
+      },
+      { '@type': 'WebSite', name: 'Moneta', url: canonicalUrl, creator: { '@id': person['@id'] } },
+      {
+        '@type': 'FAQPage',
+        mainEntity: FAQ.map(({ question, answer }) => ({
+          '@type': 'Question',
+          name: question,
+          acceptedAnswer: { '@type': 'Answer', text: answer }
+        }))
+      },
+      person
+    ]
   };
 
   const legalLinks = legal.length > 0
@@ -355,18 +439,10 @@ export function renderMarketingPage(req: Request): string {
             <h2>The questions launch visitors will ask first.</h2>
           </div>
           <div class="faq-list">
-            <details>
-              <summary>Who is Moneta for?</summary>
-              <p>Beginners, early planners, and anyone who wants a clearer path into personal finance without being talked down to or pushed into hype.</p>
-            </details>
-            <details>
-              <summary>What does Moneta Pro unlock?</summary>
-              <p>Advanced tracks, deeper review access, and premium learning features for people who want more than the free path.</p>
-            </details>
-            <details>
-              <summary>Does Moneta tell users what to buy or invest in?</summary>
-              <p>No. The app is explicitly education-first and stays on the non-advisory side of the line.</p>
-            </details>
+            ${FAQ.map(({ question, answer }) => `<details>
+              <summary>${question}</summary>
+              <p>${answer}</p>
+            </details>`).join('\n            ')}
           </div>
         </section>
       </main>
@@ -381,6 +457,7 @@ export function renderMarketingPage(req: Request): string {
         </div>
         <div class="footer-links">
           ${legalLinks}
+          <a class="footer-link" href="https://lscaturchio.xyz">Built by Lorenzo Scaturchio</a>
         </div>
       </footer>
     </div>

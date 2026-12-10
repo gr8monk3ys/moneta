@@ -8,7 +8,7 @@ import type { EmailService } from './email.js';
 import { ApiError } from './errors.js';
 import { requestLogger, type RequestLoggerRequest } from './logger.js';
 import { isLegalSlug, renderLegalPage } from './legalPages.js';
-import { renderMarketingPage, renderRobotsTxt, renderSitemapXml } from './marketingSite.js';
+import { renderLlmsTxt, renderMarketingPage, renderRobotsTxt, renderSitemapXml, resolveBaseUrl } from './marketingSite.js';
 import { metricsMiddleware } from './metrics.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import type { UserRepository } from './repository.js';
@@ -129,6 +129,10 @@ export function createApp(options: AppOptions): express.Express {
     res.type('application/xml').send(renderSitemapXml(req));
   });
 
+  app.get('/llms.txt', (req, res) => {
+    res.type('text/plain').send(renderLlmsTxt(req));
+  });
+
   app.get('/legal/:slug', (req, res, next) => {
     const slug = req.params.slug;
     if (!isLegalSlug(slug)) {
@@ -136,7 +140,7 @@ export function createApp(options: AppOptions): express.Express {
       return;
     }
 
-    renderLegalPage(slug)
+    renderLegalPage(slug, resolveBaseUrl(req))
       .then((page) => {
         res.setHeader('cache-control', 'public, max-age=3600');
         res.type('html').send(page);

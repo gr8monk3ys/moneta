@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { renderMarketingPage, renderRobotsTxt, renderSitemapXml } from '../src/marketingSite.js';
+import { renderLlmsTxt, renderMarketingPage, renderRobotsTxt, renderSitemapXml } from '../src/marketingSite.js';
 
 const MARKETING_ENV_VARS = [
   'MARKETING_IOS_URL',
@@ -53,6 +53,52 @@ describe('marketingSite rendering', () => {
       const robots = renderRobotsTxt(makeRequest({ protocol: 'http', host: undefined }));
 
       expect(robots).toContain('Sitemap: http://localhost/sitemap.xml');
+    });
+
+    it('lets AI search and answer bots read the site, each with the same private paths shut', () => {
+      const groups = renderRobotsTxt(makeRequest()).split('\n\n');
+
+      for (const bot of ['*', 'OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'Claude-SearchBot', 'Claude-User', 'ClaudeBot', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Bingbot']) {
+        const group = groups.find((g) => g.split('\n').includes(`User-agent: ${bot}`));
+        expect(group, `robots.txt has no group for ${bot}`).toBeDefined();
+        expect(group).toContain('Allow: /');
+        for (const path of ['/api/', '/internal/', '/metrics', '/health', '/ready']) {
+          expect(group).toContain(`Disallow: ${path}`);
+        }
+      }
+    });
+  });
+
+  describe('renderLlmsTxt', () => {
+    it('summarises Moneta for AI assistants with request-derived links and its maker', () => {
+      const llms = renderLlmsTxt(makeRequest());
+
+      expect(llms.startsWith('# Moneta\n')).toBe(true);
+      expect(llms).toContain('https://moneta.test/');
+      expect(llms).toContain('https://moneta.test/legal/privacy-policy');
+      expect(llms).toContain('Made by Lorenzo Scaturchio (https://lscaturchio.xyz)');
+    });
+  });
+
+  describe('renderMarketingPage structured data', () => {
+    it('names the app, the site, the visible FAQ and the maker as one JSON-LD graph', () => {
+      const page = renderMarketingPage(makeRequest());
+      const json = page.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)?.[1] ?? '{}';
+      const graph = (JSON.parse(json) as { '@graph': Array<Record<string, unknown>> })['@graph'];
+      const byType = (type: string) => graph.find((node) => node['@type'] === type);
+
+      expect(byType('MobileApplication')?.creator).toEqual({ '@id': 'https://lscaturchio.xyz/#person' });
+      expect(byType('WebSite')?.url).toBe('https://moneta.test/');
+      expect(byType('Person')?.['@id']).toBe('https://lscaturchio.xyz/#person');
+      const questions = (byType('FAQPage')?.mainEntity as Array<{ name: string }>).map((q) => q.name);
+      expect(questions).toContain('Who is Moneta for?');
+      for (const question of questions) {
+        expect(page).toContain(`<summary>${question}</summary>`);
+      }
+    });
+
+    it('links the maker in the footer', () => {
+      expect(renderMarketingPage(makeRequest())).toContain('href="https://lscaturchio.xyz"');
     });
   });
 

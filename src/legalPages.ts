@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { marked } from 'marked';
+import { escapeHtml } from './marketingSite.js';
 
 // Slugs are the compliance doc filenames; the pages these render are what the
 // marketing footer's MARKETING_*_URL env vars and the store listings link to.
@@ -18,14 +19,14 @@ export function isLegalSlug(value: string): value is LegalSlug {
   return (LEGAL_SLUGS as readonly string[]).includes(value);
 }
 
-const renderedPages = new Map<LegalSlug, string>();
+const renderedPages = new Map<LegalSlug, { title: string; bodyHtml: string }>();
 
 function extractTitle(markdown: string, slug: string): string {
   const heading = markdown.match(/^#\s+(.+)$/m);
   return heading ? heading[1].trim() : slug;
 }
 
-function pageShell(title: string, bodyHtml: string): string {
+function pageShell(title: string, bodyHtml: string, canonicalUrl: string): string {
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -33,6 +34,7 @@ function pageShell(title: string, bodyHtml: string): string {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${title} | Moneta</title>
     <meta name="robots" content="index,follow" />
+    <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
     <meta name="theme-color" content="#0c1415" />
     <link rel="icon" href="/marketing/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/marketing/moneta-mark.svg" type="image/svg+xml" />
@@ -82,16 +84,14 @@ ${bodyHtml}
 `;
 }
 
-export async function renderLegalPage(slug: LegalSlug): Promise<string> {
-  const cached = renderedPages.get(slug);
-  if (cached) {
-    return cached;
+export async function renderLegalPage(slug: LegalSlug, baseUrl: string): Promise<string> {
+  let rendered = renderedPages.get(slug);
+  if (!rendered) {
+    const filePath = path.resolve(process.cwd(), 'docs', 'compliance', `${slug}.md`);
+    const markdown = await readFile(filePath, 'utf8');
+    rendered = { title: extractTitle(markdown, slug), bodyHtml: await marked.parse(markdown, { async: true }) };
+    renderedPages.set(slug, rendered);
   }
 
-  const filePath = path.resolve(process.cwd(), 'docs', 'compliance', `${slug}.md`);
-  const markdown = await readFile(filePath, 'utf8');
-  const bodyHtml = await marked.parse(markdown, { async: true });
-  const page = pageShell(extractTitle(markdown, slug), bodyHtml);
-  renderedPages.set(slug, page);
-  return page;
+  return pageShell(rendered.title, rendered.bodyHtml, `${baseUrl}/legal/${slug}`);
 }
