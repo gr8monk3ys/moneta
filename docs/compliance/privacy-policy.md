@@ -83,6 +83,6 @@ Moneta may update this Privacy Policy from time to time. Material changes should
 
 ## 11. Contact
 
-Privacy contact: lorenzosca7@protonmail.ch
+Privacy contact: lorenzosca7+moneta@gmail.com
 
 Controller / operator: Lorenzo Scaturchio, operating as an individual

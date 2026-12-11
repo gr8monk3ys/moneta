@@ -52,4 +52,4 @@ Users must separately cancel subscriptions through their Apple or Google account
 
 ## 7. Support
 
-Support contact: lorenzosca7@protonmail.ch
+Support contact: lorenzosca7+moneta@gmail.com
