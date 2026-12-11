@@ -1688,6 +1688,23 @@ describe('Moneta API auth + learning flow', () => {
     expect(llms.text).toContain('# Moneta');
   });
 
+  it('shows the demo video right under the hero and serves it as video/mp4', async () => {
+    const { app } = buildApp();
+
+    const page = await request(app).get('/');
+    const video = '<video src="/videos/moneta-demo.mp4" controls playsinline preload="metadata" aria-label="Moneta demo video">';
+    expect(page.text).toContain(video);
+    expect(page.text.indexOf(video)).toBeGreaterThan(page.text.indexOf('class="hero"'));
+    expect(page.text.indexOf(video)).toBeLessThan(page.text.indexOf('class="section section-proof"'));
+
+    const mp4 = await request(app).get('/videos/moneta-demo.mp4');
+    expect(mp4.status).toBe(200);
+    expect(mp4.headers['content-type']).toBe('video/mp4');
+
+    const range = await request(app).get('/videos/moneta-demo.mp4').set('Range', 'bytes=0-99');
+    expect(range.status).toBe(206);
+  });
+
   it('serves the favicon and a PNG share image', async () => {
     const { app } = buildApp();
 
