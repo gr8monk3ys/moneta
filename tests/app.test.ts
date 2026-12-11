@@ -1681,6 +1681,11 @@ describe('Moneta API auth + learning flow', () => {
     expect(sitemap.status).toBe(200);
     expect(sitemap.text).toContain('<loc>http://moneta.test/</loc>');
     expect(sitemap.text).toContain('<loc>http://moneta.test/legal/privacy-policy</loc>');
+
+    const llms = await request(app).get('/llms.txt').set('Host', 'moneta.test');
+    expect(llms.status).toBe(200);
+    expect(llms.headers['content-type']).toContain('text/plain');
+    expect(llms.text).toContain('# Moneta');
   });
 
   it('serves the favicon and a PNG share image', async () => {
@@ -1700,8 +1705,9 @@ describe('Moneta API auth + learning flow', () => {
   it('serves the published legal pages and 404s unknown slugs', async () => {
     const { app } = buildApp();
 
-    const privacy = await request(app).get('/legal/privacy-policy');
+    const privacy = await request(app).get('/legal/privacy-policy').set('Host', 'moneta.test');
     expect(privacy.status).toBe(200);
+    expect(privacy.text).toContain('<link rel="canonical" href="http://moneta.test/legal/privacy-policy" />');
     expect(privacy.headers['content-type']).toContain('text/html');
     expect(privacy.text).toContain('Privacy Policy');
     expect(privacy.text).toContain('Lorenzo Scaturchio');
