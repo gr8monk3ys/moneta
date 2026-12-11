@@ -366,6 +366,14 @@ details {
   margin-bottom: 1.4rem;
 }
 
+video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-lg);
+  background: var(--ink);
+}
+
 .pillars,
 .steps,
 .curriculum-grid,

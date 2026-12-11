@@ -101,6 +101,7 @@ export function createApp(options: AppOptions): express.Express {
     immutable: true,
     maxAge: '7d'
   }));
+  app.use('/videos', express.static(path.join(publicDir, 'videos'), { maxAge: '7d' }));
   app.use(requestLogger());
   app.use(metricsMiddleware());
   app.use(cors(parseAllowedOrigins(options.allowedOrigins)));
