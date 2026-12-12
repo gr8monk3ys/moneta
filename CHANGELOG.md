@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.4.0](https://github.com/gr8monk3ys/moneta/compare/v1.3.0...v1.4.0) (2026-12-11)
+
+
+### Features
+
+* **marketing:** show the narrated Moneta demo under the hero ([#148](https://github.com/gr8monk3ys/moneta/issues/148)) ([8ce29f2](https://github.com/gr8monk3ys/moneta/commit/8ce29f2d9deba1199d01f8651a4de1a034ba21ea))
+* **seo:** AI-crawler robots, llms.txt, JSON-LD graph and legal canonicals ([#146](https://github.com/gr8monk3ys/moneta/issues/146)) ([72c8f0e](https://github.com/gr8monk3ys/moneta/commit/72c8f0e76f56a28d8e3cfc092f61ae5abf590b0f))
+
+
+### Bug Fixes
+
+* **contact:** show Gmail, not the private Proton address, on Moneta's legal pages ([24fd4e2](https://github.com/gr8monk3ys/moneta/commit/24fd4e2b94cb4e2bccf9767ea302cf8a696348c1))
+
 ## [1.3.0](https://github.com/gr8monk3ys/moneta/compare/v1.2.0...v1.3.0) (2026-12-08)
 
 
