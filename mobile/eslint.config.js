@@ -32,5 +32,25 @@ module.exports = [
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       'react/react-in-jsx-scope': 'off'
     }
+  },
+  {
+    files: ['App.tsx', 'src/**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[value=/^(#[0-9a-fA-F]{3,8}|rgba?\\(.*\\))$/]',
+          message: 'Hardcoded color. Use a color from useTheme() or makeStyles() in src/lib/theme.ts instead.'
+        },
+        {
+          selector: 'Property[key.name="fontWeight"]',
+          message: 'fontWeight fakes weights on custom fonts. Use a weighted family from `font` in src/lib/theme.ts (e.g. font.uiBold).'
+        },
+        {
+          selector: 'Property[key.name="fontFamily"][value.type="Literal"]',
+          message: 'Hardcoded font family. Use `font` from src/lib/theme.ts instead.'
+        }
+      ]
+    }
   }
 ];

@@ -1,40 +1,25 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { font, palette, theme } from '../lib/theme';
+import { Text, View } from 'react-native';
+import { font, makeStyles, radius } from '../lib/theme';
 
-// The Moneta mark — a stepped growth form inside a coin — rebuilt from plain
-// views so the brand renders in-app without an SVG dependency. Mirrors
-// public/marketing/moneta-mark.svg.
+// The Moneta monogram, matching assets/icon.png: a serif "M" over a short rule.
 export function BrandMark(props: { size?: number }) {
+  const styles = useStyles();
   const size = props.size ?? 56;
-  const barWidth = Math.round(size * 0.14);
-  const barRadius = Math.max(2, Math.round(size * 0.045));
-  const barHeights = [0.2, 0.32, 0.46].map((ratio) => Math.round(size * ratio));
 
   return (
     <View
       accessibilityRole="image"
       accessibilityLabel="Moneta"
-      style={[
-        styles.coin,
-        { width: size, height: size, borderRadius: size / 2, paddingBottom: Math.round(size * 0.2) }
-      ]}
+      style={[styles.tile, { width: size, height: size, borderRadius: Math.round(size * 0.22) }]}
     >
-      {barHeights.map((height, index) => (
-        <View
-          key={index}
-          style={{
-            width: barWidth,
-            height,
-            borderRadius: barRadius,
-            backgroundColor: palette.brass
-          }}
-        />
-      ))}
+      <Text style={[styles.letter, { fontSize: size * 0.5, lineHeight: size * 0.56 }]}>M</Text>
+      <View style={[styles.rule, { width: size * 0.3, height: Math.max(2, size * 0.02) }]} />
     </View>
   );
 }
 
 export function BrandLockup(props: { markSize?: number; tagline?: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.lockup}>
       <BrandMark size={props.markSize ?? 56} />
@@ -46,24 +31,12 @@ export function BrandLockup(props: { markSize?: number; tagline?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  coin: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    gap: 3,
-    backgroundColor: palette.signalTeal,
-    borderWidth: 1.5,
-    borderColor: 'rgba(246, 241, 231, 0.2)'
-  },
+const useStyles = makeStyles(({ theme, type }) => ({
+  tile: { alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: theme.accent },
+  letter: { fontFamily: font.display, color: theme.onAccent },
+  rule: { borderRadius: radius.pill, backgroundColor: theme.onAccent, opacity: 0.55 },
   lockup: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   lockupText: { gap: 2 },
-  wordmark: {
-    fontFamily: font.display,
-    color: theme.textPrimary,
-    fontSize: 28,
-    fontWeight: '700',
-    letterSpacing: 0.5
-  },
-  tagline: { color: theme.textMuted, fontSize: 13 }
-});
+  wordmark: { fontFamily: font.display, color: theme.textPrimary, fontSize: 28, letterSpacing: -0.5 },
+  tagline: { ...type.caption, fontSize: 13 }
+}));

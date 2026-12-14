@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { requestPasswordReset } from '../lib/api';
-import { font, surface, theme } from '../lib/theme';
+import { font, makeStyles, useTheme } from '../lib/theme';
 import type { AuthStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'PasswordResetRequest'>;
@@ -12,6 +12,8 @@ function formatError(error: unknown): string {
 }
 
 export function PasswordResetRequestScreen(props: Props) {
+  const styles = useStyles();
+  const { theme } = useTheme();
   const initialEmail = props.route.params?.email ?? '';
   const [email, setEmail] = useState(initialEmail);
   const [status, setStatus] = useState<string | null>(null);
@@ -57,6 +59,7 @@ export function PasswordResetRequestScreen(props: Props) {
         onChangeText={setEmail}
         placeholder="Email"
         placeholderTextColor={theme.textMuted}
+        selectionColor={theme.accent}
       />
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -69,15 +72,15 @@ export function PasswordResetRequestScreen(props: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ theme, surface }) => ({
   container: { flex: 1, backgroundColor: theme.bg, padding: 24, justifyContent: 'center', gap: 12 },
-  backLink: { color: theme.textMuted, textDecorationLine: 'underline', marginBottom: 8 },
-  title: { fontFamily: font.display, color: theme.textPrimary, fontSize: 26, fontWeight: '700' },
-  subtitle: { color: theme.textSecondary, marginBottom: 12, lineHeight: 20 },
-  label: { color: theme.textPrimary, fontWeight: '600' },
+  backLink: { fontFamily: font.ui, color: theme.textMuted, textDecorationLine: 'underline', marginBottom: 8 },
+  title: { fontFamily: font.display, color: theme.textPrimary, fontSize: 26 },
+  subtitle: { fontFamily: font.ui, color: theme.textSecondary, marginBottom: 12, lineHeight: 20 },
+  label: { fontFamily: font.uiBold, color: theme.textPrimary },
   input: surface.input,
-  error: { color: theme.danger },
-  status: { color: theme.textMuted },
+  error: { fontFamily: font.ui, color: theme.danger },
+  status: { fontFamily: font.ui, color: theme.textMuted },
   primaryButton: { ...surface.buttonPrimary, marginTop: 8 },
-  primaryText: { textAlign: 'center', color: theme.onAccent, fontWeight: '700' }
-});
+  primaryText: { fontFamily: font.uiBold, textAlign: 'center', color: theme.onAccent }
+}));

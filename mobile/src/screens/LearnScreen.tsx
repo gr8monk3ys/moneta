@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, SectionList, Text, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchLearningPath, fetchToday, syncEntitlement, type AuthContext, type PathLesson } from '../lib/api';
 import { formatTrackLabel, getLevelMeta } from '../lib/learningMetadata';
 import { openLegalDoc, type LegalDocKey } from '../lib/legal';
 import { queryKeys } from '../lib/queryKeys';
 import { disconnectStoreBilling, listSubscriptionProducts, purchasePrimarySubscription, restoreLatestSubscription } from '../lib/storeBilling';
-import { font, surface, theme } from '../lib/theme';
+import { font, makeStyles, radius, useTheme } from '../lib/theme';
 
 interface LearnScreenProps {
   userId: string;
@@ -33,6 +33,7 @@ interface LessonRowProps {
 }
 
 function LessonRow(props: LessonRowProps) {
+  const styles = useStyles();
   const { item, nextLessonId, onLocked, onOpenLesson } = props;
   const locked = item.locked;
   const completed = item.completed;
@@ -66,6 +67,8 @@ function LessonRow(props: LessonRowProps) {
 }
 
 export function LearnScreen(props: LearnScreenProps) {
+  const styles = useStyles();
+  const { theme } = useTheme();
   const queryClient = useQueryClient();
   const [priceLabel, setPriceLabel] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -279,8 +282,8 @@ export function LearnScreen(props: LearnScreenProps) {
       ListEmptyComponent={<Text style={styles.subtitle}>No lessons published yet.</Text>}
       renderSectionHeader={({ section }) => (
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionEyebrow}>{section.level}</Text>
           <Text style={styles.sectionTitle}>{section.title}</Text>
+          <Text style={styles.sectionLevel}>{section.level}</Text>
           <Text style={styles.sectionDescription}>{section.description}</Text>
         </View>
       )}
@@ -289,45 +292,45 @@ export function LearnScreen(props: LearnScreenProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ theme, surface, type }) => ({
   container: { flex: 1, backgroundColor: theme.bg },
   content: { padding: 16, paddingBottom: 32 },
   header: { gap: 10, marginBottom: 8 },
-  title: { fontFamily: font.display, color: theme.textPrimary, fontSize: 26, fontWeight: '700', marginBottom: 8 },
-  plan: { color: theme.textMuted, marginBottom: 4 },
-  subtitle: { color: theme.textMuted },
-  error: { color: theme.danger },
-  success: { color: theme.success },
+  title: { fontFamily: font.display, color: theme.textPrimary, fontSize: 26, marginBottom: 8 },
+  plan: { fontFamily: font.ui, color: theme.textMuted, marginBottom: 4 },
+  subtitle: { fontFamily: font.ui, color: theme.textMuted },
+  error: { fontFamily: font.ui, color: theme.danger },
+  success: { fontFamily: font.ui, color: theme.success },
   paywall: { ...surface.cardElevated, borderColor: theme.accent, padding: 16, gap: 8 },
-  paywallTitle: { fontFamily: font.display, color: theme.textPrimary, fontSize: 17, fontWeight: '700' },
-  paywallBody: { color: theme.textSecondary, lineHeight: 20 },
-  paywallFinePrint: { color: theme.textMuted, fontSize: 12 },
+  paywallTitle: { fontFamily: font.display, color: theme.textPrimary, fontSize: 17 },
+  paywallBody: { fontFamily: font.ui, color: theme.textSecondary, lineHeight: 20 },
+  paywallFinePrint: { fontFamily: font.ui, color: theme.textMuted, fontSize: 12 },
   paywallLinks: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
-  paywallLink: { color: theme.textMuted, textDecorationLine: 'underline', fontSize: 12 },
-  paywallLinkDivider: { color: theme.textMuted, fontSize: 12 },
+  paywallLink: { fontFamily: font.ui, color: theme.textMuted, textDecorationLine: 'underline', fontSize: 12 },
+  paywallLinkDivider: { fontFamily: font.ui, color: theme.textMuted, fontSize: 12 },
   paywallButton: surface.buttonPrimary,
-  paywallButtonText: { color: theme.onAccent, textAlign: 'center', fontWeight: '700' },
+  paywallButtonText: { fontFamily: font.uiBold, color: theme.onAccent, textAlign: 'center' },
   paywallSecondaryButton: surface.buttonSecondary,
-  paywallSecondaryText: { color: theme.textPrimary, textAlign: 'center', fontWeight: '700' },
+  paywallSecondaryText: { fontFamily: font.uiBold, color: theme.textPrimary, textAlign: 'center' },
   sectionHeader: { marginTop: 18, marginBottom: 10, gap: 4 },
-  sectionEyebrow: { color: theme.accent, fontSize: 12, fontWeight: '700', letterSpacing: 1.4, textTransform: 'uppercase' },
-  sectionTitle: { fontFamily: font.display, color: theme.textPrimary, fontSize: 19, fontWeight: '700' },
-  sectionDescription: { color: theme.textMuted, lineHeight: 19 },
+  sectionLevel: type.label,
+  sectionTitle: { fontFamily: font.display, color: theme.textPrimary, fontSize: 19 },
+  sectionDescription: { fontFamily: font.ui, color: theme.textMuted, lineHeight: 19 },
   node: { ...surface.card, padding: 14, marginBottom: 8 },
   activeNode: { borderColor: theme.accent, backgroundColor: theme.accentSoft },
   completedNode: { borderColor: theme.success },
   lockedNode: { opacity: 0.65 },
   nodeTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
-  nodeText: { color: theme.textPrimary, fontWeight: '600', flexShrink: 1 },
-  nodeMeta: { color: theme.textMuted, marginTop: 4, fontSize: 12 },
-  activeNodeText: { color: theme.accentBright },
+  nodeText: { fontFamily: font.uiBold, color: theme.textPrimary, flexShrink: 1 },
+  nodeMeta: { ...type.label, marginTop: 6 },
+  activeNodeText: { color: theme.accent },
   lockedNodeText: { color: theme.textMuted },
-  pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: 'rgba(154, 176, 170, 0.14)' },
-  pillText: { color: theme.textMuted, fontSize: 11, fontWeight: '700' },
+  pill: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: theme.cardElevated },
+  pillText: { fontFamily: font.uiBold, color: theme.textMuted, fontSize: 11 },
   activePill: { backgroundColor: theme.accentSoft },
-  activePillText: { color: theme.accentBright },
+  activePillText: { color: theme.accent },
   completedPill: { backgroundColor: theme.successSoft },
   completedPillText: { color: theme.success },
-  lockedPill: { backgroundColor: 'rgba(154, 176, 170, 0.14)' },
+  lockedPill: { backgroundColor: theme.cardElevated },
   lockedPillText: { color: theme.textMuted }
-});
+}));

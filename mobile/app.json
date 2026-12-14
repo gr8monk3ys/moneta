@@ -5,18 +5,27 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#0C1415",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0C1415"
-    },
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#f9f8f5",
     "assetBundlePatterns": [
       "**/*"
     ],
     "plugins": [
-      "expo-iap"
+      "expo-iap",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#f9f8f5",
+          "dark": {
+            "image": "./assets/splash-icon-dark.png",
+            "backgroundColor": "#111317"
+          }
+        }
+      ]
     ],
     "ios": {
       "supportsTablet": false,
@@ -26,7 +35,7 @@
       "package": "com.moneta.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0C1415"
+        "backgroundColor": "#184e35"
       }
     },
     "web": {

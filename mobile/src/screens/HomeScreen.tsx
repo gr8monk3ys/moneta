@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { completeSession, fetchLessonDetails, fetchProgress, fetchToday, refreshSession, submitPlacement, type AuthContext } from '../lib/api';
 import { getLevelMeta } from '../lib/learningMetadata';
 import { queryKeys } from '../lib/queryKeys';
-import { font, surface, theme } from '../lib/theme';
+import { font, makeStyles, radius, useTheme } from '../lib/theme';
 
 const isDev = typeof __DEV__ !== 'undefined' && __DEV__;
 
@@ -33,6 +33,8 @@ function getReviewPreview(review: { prompt?: string; skillId: string }): string 
 }
 
 export function HomeScreen(props: HomeProps) {
+  const styles = useStyles();
+  const { theme } = useTheme();
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -196,7 +198,6 @@ export function HomeScreen(props: HomeProps) {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.hero}>
         <View style={styles.heroTopRow}>
-          <Text style={styles.heroEyebrow}>Today</Text>
           <View style={styles.planPill}>
             <Text style={styles.planPillText}>{planBadge}</Text>
           </View>
@@ -249,26 +250,26 @@ export function HomeScreen(props: HomeProps) {
       </View>
 
       <View style={styles.actions}>
-        <Pressable
-          style={styles.button}
-          onPress={handleStartReviews}
-          disabled={loading}
-        >
-          <Text style={styles.buttonText}>Start Reviews</Text>
-        </Pressable>
         <Pressable style={styles.button} onPress={handleStartNextLesson} disabled={loading}>
           <Text style={styles.buttonText}>Start Next Lesson</Text>
         </Pressable>
+        <Pressable
+          style={styles.secondaryButton}
+          onPress={handleStartReviews}
+          disabled={loading}
+        >
+          <Text style={styles.secondaryButtonText}>Start Reviews</Text>
+        </Pressable>
         {isDev ? (
           <>
-            <Pressable style={styles.button} onPress={handlePlacement} disabled={loading}>
-              <Text style={styles.buttonText}>Run Placement (Dev)</Text>
+            <Pressable style={styles.secondaryButton} onPress={handlePlacement} disabled={loading}>
+              <Text style={styles.secondaryButtonText}>Run Placement (Dev)</Text>
             </Pressable>
-            <Pressable style={styles.button} onPress={handlePractice} disabled={loading}>
-              <Text style={styles.buttonText}>Submit Practice Session (Dev)</Text>
+            <Pressable style={styles.secondaryButton} onPress={handlePractice} disabled={loading}>
+              <Text style={styles.secondaryButtonText}>Submit Practice Session (Dev)</Text>
             </Pressable>
-            <Pressable style={styles.button} onPress={handleCompleteNextLessonDemo} disabled={loading}>
-              <Text style={styles.buttonText}>Complete Next Lesson (Demo)</Text>
+            <Pressable style={styles.secondaryButton} onPress={handleCompleteNextLessonDemo} disabled={loading}>
+              <Text style={styles.secondaryButtonText}>Complete Next Lesson (Demo)</Text>
             </Pressable>
             <Pressable style={styles.secondaryButton} onPress={handleRefresh} disabled={loading}>
               <Text style={styles.secondaryButtonText}>Refresh Session (Dev)</Text>
@@ -284,27 +285,26 @@ export function HomeScreen(props: HomeProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ theme, surface }) => ({
   container: { flex: 1, backgroundColor: theme.bg },
   content: { padding: 16, gap: 14 },
   hero: { ...surface.cardElevated, padding: 18, gap: 8 },
-  heroTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  heroEyebrow: { color: theme.accent, fontSize: 12, fontWeight: '700', letterSpacing: 1.4, textTransform: 'uppercase' },
-  planPill: { backgroundColor: theme.accentSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  planPillText: { color: theme.accent, fontSize: 12, fontWeight: '700' },
-  heroTitle: { fontFamily: font.display, color: theme.textPrimary, fontSize: 24, lineHeight: 29, fontWeight: '700' },
-  heroSubtitle: { color: theme.textSecondary, lineHeight: 20 },
+  heroTopRow: { flexDirection: 'row', alignItems: 'center' },
+  planPill: { backgroundColor: theme.accentSoft, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  planPillText: { fontFamily: font.uiBold, color: theme.accent, fontSize: 12 },
+  heroTitle: { fontFamily: font.display, color: theme.textPrimary, fontSize: 24, lineHeight: 29 },
+  heroSubtitle: { fontFamily: font.ui, color: theme.textSecondary, lineHeight: 20 },
   card: { ...surface.card, padding: 16, gap: 6 },
-  cardTitle: { fontFamily: font.display, color: theme.textPrimary, fontSize: 17, fontWeight: '700' },
-  cardLine: { color: theme.textMuted, lineHeight: 20 },
-  limitNote: { color: theme.accent, fontSize: 12, marginTop: 6 },
+  cardTitle: { fontFamily: font.display, color: theme.textPrimary, fontSize: 17 },
+  cardLine: { fontFamily: font.ui, color: theme.textMuted, lineHeight: 20 },
+  limitNote: { fontFamily: font.ui, color: theme.accent, fontSize: 12, marginTop: 6 },
   streakRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   streakCoin: { width: 10, height: 10, borderRadius: 5, backgroundColor: theme.success },
-  streak: { color: theme.success, fontWeight: '700', fontSize: 18 },
+  streak: { fontFamily: font.uiBold, color: theme.success, fontSize: 18 },
   actions: { gap: 10 },
   button: surface.buttonPrimary,
-  buttonText: { textAlign: 'center', color: theme.onAccent, fontWeight: '700' },
+  buttonText: { fontFamily: font.uiBold, textAlign: 'center', color: theme.onAccent },
   secondaryButton: surface.buttonSecondary,
-  secondaryButtonText: { textAlign: 'center', color: theme.textPrimary, fontWeight: '700' },
-  status: { color: theme.textMuted, textAlign: 'center' }
-});
+  secondaryButtonText: { fontFamily: font.uiBold, textAlign: 'center', color: theme.textPrimary },
+  status: { fontFamily: font.ui, color: theme.textMuted, textAlign: 'center' }
+}));

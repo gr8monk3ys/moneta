@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { completeSession, fetchToday, type AuthContext, type SessionItemResult, type TodayResponse } from '../lib/api';
-import { font, surface, theme } from '../lib/theme';
+import { font, makeStyles, radius, useTheme } from '../lib/theme';
 
 interface ReviewPlayerProps {
   userId: string;
@@ -52,6 +52,7 @@ function ReviewEmptyState(props: {
   onStartPractice: () => void;
   onExit: (updated: boolean) => void;
 }) {
+  const styles = useStyles();
   if (props.mode === 'due' && props.practiceReviewsCount > 0) {
     return (
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -100,6 +101,7 @@ function ReviewSubmittedView(props: {
   onExit: (updated: boolean) => void;
   onReload: () => void;
 }) {
+  const styles = useStyles();
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.headerRow}>
@@ -147,6 +149,8 @@ function ReviewQuestionCard(props: {
   submitting: boolean;
   onAnswerChange: (value: string) => void;
 }) {
+  const styles = useStyles();
+  const { theme } = useTheme();
   const format = resolveFormat(props.item);
 
   return (
@@ -183,6 +187,7 @@ function ReviewQuestionCard(props: {
             onChangeText={props.onAnswerChange}
             placeholder={format === 'numeric' ? 'Type a number…' : 'Type your answer…'}
             placeholderTextColor={theme.textMuted}
+            selectionColor={theme.accent}
             style={[styles.input, format === 'scenario' && styles.inputMultiline]}
             multiline={format === 'scenario'}
             numberOfLines={format === 'scenario' ? 4 : 1}
@@ -204,6 +209,8 @@ export const __testables = {
 } as const;
 
 export function ReviewPlayerScreen(props: ReviewPlayerProps) {
+  const styles = useStyles();
+  const { theme } = useTheme();
   const [state, setState] = useReducer((
     previous: ReviewState,
     patch: Partial<ReviewState>
@@ -435,33 +442,33 @@ export function ReviewPlayerScreen(props: ReviewPlayerProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ theme, surface, type }) => ({
   container: { flex: 1, backgroundColor: theme.bg },
   content: { padding: 16, gap: 12 },
   center: { flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center', padding: 16, gap: 10 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  progress: { color: theme.textMuted },
+  progress: type.label,
   hero: { ...surface.cardElevated, padding: 18, gap: 8 },
-  heroTitle: { fontFamily: font.display, color: theme.textPrimary, fontSize: 22, lineHeight: 27, fontWeight: '700' },
-  heroSubtitle: { color: theme.textSecondary, lineHeight: 20 },
+  heroTitle: { fontFamily: font.display, color: theme.textPrimary, fontSize: 22, lineHeight: 27 },
+  heroSubtitle: { fontFamily: font.ui, color: theme.textSecondary, lineHeight: 20 },
   card: { ...surface.card, padding: 16, gap: 10 },
-  cardTitle: { fontFamily: font.display, color: theme.textPrimary, fontSize: 17, fontWeight: '700' },
-  prompt: { color: theme.textPrimary, fontSize: 16, lineHeight: 22 },
-  meta: { color: theme.textMuted, fontSize: 12 },
+  cardTitle: { fontFamily: font.display, color: theme.textPrimary, fontSize: 17 },
+  prompt: { fontFamily: font.ui, color: theme.textPrimary, fontSize: 16, lineHeight: 22 },
+  meta: type.label,
   choices: { gap: 10 },
-  choice: { borderRadius: 12, padding: 12, borderWidth: 1, borderColor: theme.lineStrong, backgroundColor: theme.cardElevated },
+  choice: { borderRadius: radius.card, padding: 12, borderWidth: 1, borderColor: theme.lineStrong, backgroundColor: theme.cardElevated },
   choiceSelected: { borderColor: theme.accent, backgroundColor: theme.accentSoft },
-  choiceText: { color: theme.textPrimary, fontWeight: '700' },
-  choiceTextSelected: { color: theme.accentBright },
+  choiceText: { fontFamily: font.uiBold, color: theme.textPrimary },
+  choiceTextSelected: { color: theme.accent },
   input: { ...surface.input, backgroundColor: theme.cardElevated },
   inputMultiline: { minHeight: 110, textAlignVertical: 'top' },
-  explanationBody: { color: theme.textMuted },
+  explanationBody: { fontFamily: font.ui, color: theme.textMuted },
   navRow: { flexDirection: 'row', gap: 10, justifyContent: 'space-between' },
   button: { ...surface.buttonPrimary, flex: 1 },
-  buttonText: { textAlign: 'center', color: theme.onAccent, fontWeight: '700' },
+  buttonText: { fontFamily: font.uiBold, textAlign: 'center', color: theme.onAccent },
   secondaryButton: surface.buttonSecondary,
-  secondaryButtonText: { color: theme.textPrimary, fontWeight: '700', textAlign: 'center' },
+  secondaryButtonText: { fontFamily: font.uiBold, color: theme.textPrimary, textAlign: 'center' },
   disabledButton: { opacity: 0.55 },
-  error: { color: theme.danger, textAlign: 'center' },
+  error: { fontFamily: font.ui, color: theme.danger, textAlign: 'center' },
   resultItem: { marginTop: 12, gap: 6 }
-});
+}));

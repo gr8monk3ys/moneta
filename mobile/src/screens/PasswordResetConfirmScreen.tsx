@@ -1,8 +1,8 @@
 import { useReducer } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { confirmPasswordReset } from '../lib/api';
-import { font, surface, theme } from '../lib/theme';
+import { font, makeStyles, useTheme } from '../lib/theme';
 import type { AuthStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'PasswordResetConfirm'>;
@@ -12,6 +12,8 @@ function formatError(error: unknown): string {
 }
 
 export function PasswordResetConfirmScreen(props: Props) {
+  const styles = useStyles();
+  const { theme } = useTheme();
   const initialEmail = props.route.params?.email ?? '';
   const [state, setState] = useReducer((
     previous: {
@@ -75,6 +77,7 @@ export function PasswordResetConfirmScreen(props: Props) {
         onChangeText={(email) => setState({ email })}
         placeholder="Email"
         placeholderTextColor={theme.textMuted}
+        selectionColor={theme.accent}
       />
 
       <Text style={styles.label}>8-digit code</Text>
@@ -90,6 +93,7 @@ export function PasswordResetConfirmScreen(props: Props) {
         onChangeText={(code) => setState({ code })}
         placeholder="8-digit code"
         placeholderTextColor={theme.textMuted}
+        selectionColor={theme.accent}
       />
 
       <Text style={styles.label}>New password</Text>
@@ -105,6 +109,7 @@ export function PasswordResetConfirmScreen(props: Props) {
         onChangeText={(newPassword) => setState({ newPassword })}
         placeholder="New password"
         placeholderTextColor={theme.textMuted}
+        selectionColor={theme.accent}
       />
 
       {state.error ? <Text style={styles.error}>{state.error}</Text> : null}
@@ -121,17 +126,17 @@ export function PasswordResetConfirmScreen(props: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ theme, surface }) => ({
   container: { flex: 1, backgroundColor: theme.bg, padding: 24, justifyContent: 'center', gap: 12 },
-  backLink: { color: theme.textMuted, textDecorationLine: 'underline', marginBottom: 8 },
-  title: { fontFamily: font.display, color: theme.textPrimary, fontSize: 26, fontWeight: '700' },
-  subtitle: { color: theme.textSecondary, marginBottom: 12, lineHeight: 20 },
-  label: { color: theme.textPrimary, fontWeight: '600' },
+  backLink: { fontFamily: font.ui, color: theme.textMuted, textDecorationLine: 'underline', marginBottom: 8 },
+  title: { fontFamily: font.display, color: theme.textPrimary, fontSize: 26 },
+  subtitle: { fontFamily: font.ui, color: theme.textSecondary, marginBottom: 12, lineHeight: 20 },
+  label: { fontFamily: font.uiBold, color: theme.textPrimary },
   input: surface.input,
-  error: { color: theme.danger },
-  status: { color: theme.success },
+  error: { fontFamily: font.ui, color: theme.danger },
+  status: { fontFamily: font.ui, color: theme.success },
   primaryButton: { ...surface.buttonPrimary, marginTop: 8 },
-  primaryText: { textAlign: 'center', color: theme.onAccent, fontWeight: '700' },
+  primaryText: { fontFamily: font.uiBold, textAlign: 'center', color: theme.onAccent },
   secondaryButton: surface.buttonSecondary,
-  secondaryText: { textAlign: 'center', color: theme.textPrimary, fontWeight: '700' }
-});
+  secondaryText: { fontFamily: font.uiBold, textAlign: 'center', color: theme.textPrimary }
+}));

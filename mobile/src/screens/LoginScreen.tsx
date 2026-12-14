@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { BrandLockup } from '../components/BrandMark';
 import { login, register } from '../lib/api';
 import { openLegalDoc, type LegalDocKey } from '../lib/legal';
-import { font, surface, theme } from '../lib/theme';
+import { font, makeStyles, useTheme } from '../lib/theme';
 
 interface AuthResult {
   accessToken: string;
@@ -13,6 +13,8 @@ interface AuthResult {
 }
 
 export function LoginScreen(props: { onAuthenticated: (auth: AuthResult) => void; onForgotPassword?: (email: string) => void }) {
+  const styles = useStyles();
+  const { theme } = useTheme();
   const isDev = typeof __DEV__ !== 'undefined' && __DEV__;
   const [email, setEmail] = useState(isDev ? 'demo@example.com' : '');
   const [password, setPassword] = useState(isDev ? 'password123' : '');
@@ -82,6 +84,7 @@ export function LoginScreen(props: { onAuthenticated: (auth: AuthResult) => void
         onChangeText={setEmail}
         placeholder="you@example.com…"
         placeholderTextColor={theme.textMuted}
+        selectionColor={theme.accent}
       />
       <Text style={styles.label}>Password</Text>
       <TextInput
@@ -96,6 +99,7 @@ export function LoginScreen(props: { onAuthenticated: (auth: AuthResult) => void
         onChangeText={setPassword}
         placeholder="Enter your password…"
         placeholderTextColor={theme.textMuted}
+        selectionColor={theme.accent}
       />
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -128,20 +132,20 @@ export function LoginScreen(props: { onAuthenticated: (auth: AuthResult) => void
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ theme, surface }) => ({
   container: { flex: 1, backgroundColor: theme.bg, padding: 24, justifyContent: 'center', gap: 12 },
-  title: { fontFamily: font.display, color: theme.textPrimary, fontSize: 26, lineHeight: 31, fontWeight: '700', marginTop: 8 },
-  subtitle: { color: theme.textSecondary, marginBottom: 12, lineHeight: 20 },
-  label: { color: theme.textPrimary, fontWeight: '600' },
+  title: { fontFamily: font.display, color: theme.textPrimary, fontSize: 26, lineHeight: 31, marginTop: 8 },
+  subtitle: { fontFamily: font.ui, color: theme.textSecondary, marginBottom: 12, lineHeight: 20 },
+  label: { fontFamily: font.uiBold, color: theme.textPrimary },
   input: surface.input,
-  error: { color: theme.danger },
+  error: { fontFamily: font.ui, color: theme.danger },
   primaryButton: { ...surface.buttonPrimary, marginTop: 8 },
-  primaryText: { textAlign: 'center', color: theme.onAccent, fontWeight: '700' },
+  primaryText: { fontFamily: font.uiBold, textAlign: 'center', color: theme.onAccent },
   secondaryButton: surface.buttonSecondary,
-  secondaryText: { textAlign: 'center', color: theme.textPrimary, fontWeight: '600' },
-  forgotLink: { color: theme.textMuted, textAlign: 'center', textDecorationLine: 'underline' },
+  secondaryText: { fontFamily: font.uiBold, textAlign: 'center', color: theme.textPrimary },
+  forgotLink: { fontFamily: font.ui, color: theme.textMuted, textAlign: 'center', textDecorationLine: 'underline' },
   legalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 6 },
-  legalLink: { color: theme.textMuted, textDecorationLine: 'underline' },
-  legalDivider: { color: theme.textMuted },
-  disclaimer: { color: theme.textMuted, textAlign: 'center', fontSize: 12 }
-});
+  legalLink: { fontFamily: font.ui, color: theme.textMuted, textDecorationLine: 'underline' },
+  legalDivider: { fontFamily: font.ui, color: theme.textMuted },
+  disclaimer: { fontFamily: font.ui, color: theme.textMuted, textAlign: 'center', fontSize: 12 }
+}));

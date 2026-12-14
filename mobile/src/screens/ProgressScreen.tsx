@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchProgress, repairStreak, type AuthContext } from '../lib/api';
 import { getLevelMeta } from '../lib/learningMetadata';
 import { queryKeys } from '../lib/queryKeys';
-import { font, surface, theme } from '../lib/theme';
+import { font, makeStyles, useTheme } from '../lib/theme';
 
 interface ProgressScreenProps {
   userId: string;
@@ -28,6 +28,8 @@ function getTimeZone(): string {
 }
 
 export function ProgressScreen(props: ProgressScreenProps) {
+  const styles = useStyles();
+  const { theme } = useTheme();
   const queryClient = useQueryClient();
   const [repairing, setRepairing] = useState(false);
   const [repairStatus, setRepairStatus] = useState<string | null>(null);
@@ -115,21 +117,21 @@ export function ProgressScreen(props: ProgressScreenProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ theme, surface, type }) => ({
   container: { flex: 1, backgroundColor: theme.bg, padding: 16, gap: 14 },
   loadingContainer: { flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' },
-  error: { color: theme.danger, textAlign: 'center' },
+  error: { fontFamily: font.ui, color: theme.danger, textAlign: 'center' },
   ringCard: { ...surface.cardElevated, padding: 24, alignItems: 'center' },
-  level: { fontFamily: font.display, color: theme.accent, fontSize: 38, lineHeight: 46, fontWeight: '700', textAlign: 'center' },
-  plan: { color: theme.textPrimary, fontWeight: '700', marginTop: 4 },
-  subtitle: { color: theme.textSecondary, marginTop: 6, textAlign: 'center', lineHeight: 20 },
+  level: { fontFamily: font.display, color: theme.accent, fontSize: 38, lineHeight: 46, textAlign: 'center' },
+  plan: { fontFamily: font.uiBold, color: theme.textPrimary, marginTop: 4 },
+  subtitle: { fontFamily: font.ui, color: theme.textSecondary, marginTop: 6, textAlign: 'center', lineHeight: 20 },
   statsRow: { flexDirection: 'row', gap: 10 },
   stat: { ...surface.card, flex: 1, padding: 14, alignItems: 'center' },
-  statValue: { fontFamily: font.display, color: theme.textPrimary, fontWeight: '700', fontSize: 20 },
-  statLabel: { color: theme.textMuted, marginTop: 4, fontSize: 12, letterSpacing: 0.4, textTransform: 'uppercase' },
+  statValue: { fontFamily: font.display, fontVariant: ['tabular-nums'], color: theme.textPrimary, fontSize: 20 },
+  statLabel: { ...type.label, marginTop: 4 },
   repairCard: { ...surface.card, padding: 16, gap: 10 },
-  repairText: { color: theme.textSecondary, lineHeight: 20, textAlign: 'center' },
+  repairText: { fontFamily: font.ui, color: theme.textSecondary, lineHeight: 20, textAlign: 'center' },
   button: surface.buttonPrimary,
-  buttonText: { textAlign: 'center', color: theme.onAccent, fontWeight: '700' },
-  status: { color: theme.textMuted, textAlign: 'center' }
-});
+  buttonText: { fontFamily: font.uiBold, textAlign: 'center', color: theme.onAccent },
+  status: { fontFamily: font.ui, color: theme.textMuted, textAlign: 'center' }
+}));

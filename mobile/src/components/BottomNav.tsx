@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { theme } from '../lib/theme';
+import { Pressable, Text, View } from 'react-native';
+import { font, makeStyles } from '../lib/theme';
 
 export type TabKey = 'home' | 'learn' | 'progress' | 'profile';
 
@@ -11,6 +11,7 @@ const tabs: Array<{ key: TabKey; label: string }> = [
 ];
 
 export function BottomNav(props: { value: TabKey; onChange: (tab: TabKey) => void }) {
+  const styles = useStyles();
   return (
     <View style={styles.container}>
       {tabs.map((tab) => {
@@ -32,7 +33,7 @@ export function BottomNav(props: { value: TabKey; onChange: (tab: TabKey) => voi
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ theme }) => ({
   container: {
     flexDirection: 'row',
     justifyContent: 'space-around',
@@ -41,7 +42,7 @@ const styles = StyleSheet.create({
     borderTopColor: theme.line,
     paddingVertical: 10
   },
-  item: { alignItems: 'center', gap: 5, minWidth: 56 },
+  item: { alignItems: 'center', justifyContent: 'center', gap: 5, minWidth: 56, minHeight: 44 },
   coin: {
     width: 8,
     height: 8,
@@ -53,6 +54,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.accent,
     borderColor: theme.accent
   },
-  label: { color: theme.textMuted, fontSize: 12, fontWeight: '600' },
+  label: { fontFamily: font.uiBold, color: theme.textMuted, fontSize: 12 },
   labelActive: { color: theme.accent }
-});
+}));

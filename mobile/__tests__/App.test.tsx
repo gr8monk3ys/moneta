@@ -19,18 +19,18 @@ describe('Moneta mobile app', () => {
     mockState.bootstrapping = false;
   });
 
-  it('shows loading indicator while bootstrapping', () => {
+  it('shows loading indicator while bootstrapping', async () => {
     mockState.bootstrapping = true;
     const screen = render(<App />);
-    expect(screen.getByTestId('loading-indicator')).toBeTruthy();
+    expect(await screen.findByTestId('loading-indicator')).toBeTruthy();
   });
 
-  it('shows login screen when unauthenticated', () => {
+  it('shows login screen when unauthenticated', async () => {
     const screen = render(<App />);
-    expect(screen.getByText('Build money confidence in 5-minute lessons')).toBeTruthy();
+    expect(await screen.findByText('Build money confidence in 5-minute lessons')).toBeTruthy();
   });
 
-  it('shows tabs when authenticated', () => {
+  it('shows tabs when authenticated', async () => {
     mockState.auth = {
       accessToken: 'a',
       refreshToken: 'r',
@@ -39,7 +39,7 @@ describe('Moneta mobile app', () => {
     };
 
     const screen = render(<App />);
-    expect(screen.getByText('Home')).toBeTruthy();
+    expect(await screen.findByText('Home')).toBeTruthy();
     expect(screen.getByText('Learn')).toBeTruthy();
   });
 });

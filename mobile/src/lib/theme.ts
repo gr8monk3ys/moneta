@@ -1,128 +1,204 @@
-import { Platform } from 'react-native';
+import { StyleSheet, useColorScheme, type TextStyle, type ViewStyle } from 'react-native';
 
-// Moneta brand palette. Single source of truth: docs/brand/identity.md.
+// Palette mirrors the owner's site tokens (lscaturchio.xyz globals.css `:root`
+// and `.dark`), converted from HSL. Change colors here, never in screens.
 export const palette = {
-  ledgerInk: '#0C1415',
-  inkDeep: '#0B1112',
-  signalTeal: '#173033',
-  tealSurface: '#122123',
-  tealRaised: '#193135',
-  brass: '#D1A15C',
-  brassBright: '#E2B474',
-  paper: '#F6F1E7',
-  paperSoft: '#DDD4C3',
-  mint: '#6ECDA6',
-  mist: '#9AB0AA',
-  coral: '#E4726B'
+  light: {
+    background: '#f9f8f5',
+    foreground: '#1a1f23',
+    card: '#fbfaf9',
+    primary: '#184e35',
+    onPrimary: '#ffffff',
+    secondary: '#397f5e',
+    muted: '#eeece7',
+    mutedForeground: '#606976',
+    accent: '#f5ebe0',
+    border: '#e2dbd5',
+    destructive: '#a71b1b',
+    success: '#107535'
+  },
+  dark: {
+    background: '#111317',
+    foreground: '#fafafa',
+    card: '#16181d',
+    primary: '#42a979',
+    onPrimary: '#111317',
+    secondary: '#337154',
+    muted: '#25272d',
+    mutedForeground: '#abb0ba',
+    accent: '#22292f',
+    border: '#292c32',
+    destructive: '#e87d7d',
+    success: '#21c45d'
+  }
 } as const;
 
-export const theme = {
-  bg: palette.ledgerInk,
-  card: palette.tealSurface,
-  cardElevated: palette.tealRaised,
-  overlay: 'rgba(7, 12, 13, 0.74)',
+type Palette = { [K in keyof typeof palette.light]: string };
 
-  line: 'rgba(246, 241, 231, 0.12)',
-  lineStrong: 'rgba(246, 241, 231, 0.24)',
+function withAlpha(hex: string, alpha: number): string {
+  return `${hex}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`;
+}
 
-  textPrimary: palette.paper,
-  textSecondary: palette.paperSoft,
-  textMuted: palette.mist,
+function semanticColors(p: Palette, scheme: 'light' | 'dark') {
+  return {
+    bg: p.background,
+    card: p.card,
+    cardElevated: p.muted,
+    // Scrim stays ink in both schemes; dark needs more alpha to separate from the page.
+    overlay: withAlpha('#0a0a0a', scheme === 'dark' ? 0.55 : 0.25),
 
-  accent: palette.brass,
-  accentBright: palette.brassBright,
-  accentSoft: 'rgba(209, 161, 92, 0.16)',
-  onAccent: palette.ledgerInk,
+    line: p.border,
+    lineStrong: withAlpha(p.foreground, 0.24),
 
-  success: palette.mint,
-  successSoft: 'rgba(110, 205, 166, 0.14)',
-  danger: palette.coral,
-  dangerSoft: 'rgba(228, 114, 107, 0.14)'
-} as const;
+    textPrimary: p.foreground,
+    textSecondary: p.foreground,
+    textMuted: p.mutedForeground,
 
-// Brand type stacks. Iowan Old Style (display serif) and Avenir Next
-// (interface sans) ship with iOS; Android falls back to its system faces.
+    accent: p.primary,
+    accentSoft: withAlpha(p.primary, 0.12),
+    onAccent: p.onPrimary,
+
+    success: p.success,
+    successSoft: withAlpha(p.success, 0.12),
+    danger: p.destructive,
+    dangerSoft: withAlpha(p.destructive, 0.12)
+  };
+}
+
+export type ThemeColors = ReturnType<typeof semanticColors>;
+
+// Names match the useFonts() keys loaded in App.tsx.
 export const font = {
-  display: Platform.select({ ios: 'Iowan Old Style', default: 'serif' }),
-  ui: Platform.select({ ios: 'Avenir Next', default: 'sans-serif' })
+  display: 'Fraunces_600SemiBold',
+  ui: 'InstrumentSans_400Regular',
+  uiMedium: 'InstrumentSans_500Medium',
+  uiBold: 'InstrumentSans_600SemiBold',
+  mono: 'IBMPlexMono_500Medium'
 } as const;
 
+// Site steps: controls never below 6, containers never above 18.
 export const radius = {
-  sm: 10,
-  md: 14,
-  lg: 18,
-  xl: 24,
+  sm: 6,
+  md: 8,
+  lg: 10,
+  card: 12,
+  xl: 14,
+  xxl: 18,
   pill: 999
 } as const;
 
-// Shared text styles so screens stay consistent without repeating themselves.
-export const type = {
-  display: {
-    fontFamily: font.display,
-    color: theme.textPrimary,
-    fontSize: 26,
-    lineHeight: 31,
-    fontWeight: '700' as const
-  },
-  title: {
-    fontFamily: font.display,
-    color: theme.textPrimary,
-    fontSize: 20,
-    lineHeight: 25,
-    fontWeight: '700' as const
-  },
-  eyebrow: {
-    color: theme.accent,
-    fontSize: 12,
-    fontWeight: '700' as const,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase' as const
-  },
-  body: {
-    color: theme.textSecondary,
-    fontSize: 15,
-    lineHeight: 21
-  },
-  caption: {
-    color: theme.textMuted,
-    fontSize: 12,
-    lineHeight: 17
-  }
+export const duration = {
+  fast: 150,
+  base: 200,
+  slow: 300
 } as const;
 
-// Shared surface/control styles for the recurring card + button shapes.
-export const surface = {
-  card: {
-    backgroundColor: theme.card,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: theme.line
-  },
-  cardElevated: {
-    backgroundColor: theme.cardElevated,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: theme.line
-  },
-  buttonPrimary: {
-    backgroundColor: theme.accent,
-    borderRadius: radius.pill,
-    paddingVertical: 13,
-    paddingHorizontal: 16
-  },
-  buttonSecondary: {
-    borderRadius: radius.pill,
-    paddingVertical: 13,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: theme.lineStrong
-  },
-  input: {
-    backgroundColor: theme.card,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: theme.lineStrong,
-    color: theme.textPrimary,
-    padding: 13
-  }
-} as const;
+function textStyles(theme: ThemeColors): Record<'display' | 'title' | 'label' | 'body' | 'caption', TextStyle> {
+  return {
+    display: {
+      fontFamily: font.display,
+      color: theme.textPrimary,
+      fontSize: 26,
+      lineHeight: 31,
+      letterSpacing: -0.5
+    },
+    title: {
+      fontFamily: font.display,
+      color: theme.textPrimary,
+      fontSize: 20,
+      lineHeight: 25,
+      letterSpacing: -0.3
+    },
+    // The wall label: metadata (counts, levels, ids) is mono, small, tracked, muted.
+    label: {
+      fontFamily: font.mono,
+      color: theme.textMuted,
+      fontSize: 11,
+      lineHeight: 15,
+      letterSpacing: 1.6,
+      textTransform: 'uppercase',
+      fontVariant: ['tabular-nums']
+    },
+    body: {
+      fontFamily: font.ui,
+      color: theme.textSecondary,
+      fontSize: 15,
+      lineHeight: 22
+    },
+    caption: {
+      fontFamily: font.ui,
+      color: theme.textMuted,
+      fontSize: 12,
+      lineHeight: 17
+    }
+  };
+}
+
+function surfaceStyles(theme: ThemeColors): Record<'card' | 'cardElevated' | 'buttonPrimary' | 'buttonSecondary', ViewStyle> & { input: TextStyle } {
+  return {
+    card: {
+      backgroundColor: theme.card,
+      borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: theme.line
+    },
+    cardElevated: {
+      backgroundColor: theme.card,
+      borderRadius: radius.xxl,
+      borderWidth: 1,
+      borderColor: theme.line
+    },
+    buttonPrimary: {
+      backgroundColor: theme.accent,
+      borderRadius: radius.xl,
+      minHeight: 44,
+      justifyContent: 'center',
+      paddingVertical: 12,
+      paddingHorizontal: 16
+    },
+    buttonSecondary: {
+      backgroundColor: theme.card,
+      borderRadius: radius.xl,
+      minHeight: 44,
+      justifyContent: 'center',
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      borderWidth: 1,
+      borderColor: theme.line
+    },
+    input: {
+      backgroundColor: theme.card,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: theme.line,
+      color: theme.textPrimary,
+      fontFamily: font.ui,
+      padding: 13
+    }
+  };
+}
+
+function buildTokens(scheme: 'light' | 'dark') {
+  const theme = semanticColors(palette[scheme], scheme);
+  return { scheme, theme, type: textStyles(theme), surface: surfaceStyles(theme) };
+}
+
+export type Tokens = ReturnType<typeof buildTokens>;
+
+const tokens = { light: buildTokens('light'), dark: buildTokens('dark') } as const;
+
+export function useTheme(): Tokens {
+  return tokens[useColorScheme() === 'dark' ? 'dark' : 'light'];
+}
+
+// Builds the sheet once per scheme at import time; the returned hook picks the
+// one matching the device's current appearance.
+export function makeStyles<T extends StyleSheet.NamedStyles<T>>(factory: (t: Tokens) => T): () => T {
+  const sheets = {
+    light: StyleSheet.create(factory(tokens.light)),
+    dark: StyleSheet.create(factory(tokens.dark))
+  };
+  return function useStyles() {
+    return sheets[useTheme().scheme];
+  };
+}

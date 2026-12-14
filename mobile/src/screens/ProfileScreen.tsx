@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   deleteAccount as deleteAccountApi,
@@ -15,7 +15,7 @@ import {
 import { queryKeys } from '../lib/queryKeys';
 import { openLegalDoc, type LegalDocKey } from '../lib/legal';
 import { disconnectStoreBilling, restoreLatestSubscription } from '../lib/storeBilling';
-import { font, radius, surface, theme } from '../lib/theme';
+import { font, makeStyles, radius } from '../lib/theme';
 
 interface ProfileProps {
   onLogout: () => void;
@@ -30,6 +30,7 @@ function formatError(error: unknown): string {
 type MessageTone = 'neutral' | 'success' | 'error';
 
 export function ProfileScreen(props: ProfileProps) {
+  const styles = useStyles();
   const queryClient = useQueryClient();
   const [state, setState] = useReducer((
     previous: {
@@ -254,32 +255,32 @@ export function ProfileScreen(props: ProfileProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ theme, surface, type }) => ({
   container: { flex: 1, backgroundColor: theme.bg },
   content: { padding: 16, paddingBottom: 32, gap: 12 },
-  name: { fontFamily: font.display, color: theme.textPrimary, fontSize: 24, fontWeight: '700' },
-  description: { color: theme.textSecondary, lineHeight: 20 },
-  memberId: { color: theme.textMuted, fontSize: 12 },
-  plan: { color: theme.accent, fontWeight: '600' },
+  name: { fontFamily: font.display, color: theme.textPrimary, fontSize: 24 },
+  description: { fontFamily: font.ui, color: theme.textSecondary, lineHeight: 20 },
+  memberId: type.label,
+  plan: { fontFamily: font.uiBold, color: theme.accent },
   section: { gap: 10, paddingTop: 6 },
-  sectionTitle: { fontFamily: font.display, color: theme.textPrimary, fontSize: 17, fontWeight: '700' },
-  button: { ...surface.buttonSecondary, backgroundColor: theme.card },
-  buttonText: { color: theme.textPrimary, textAlign: 'center', fontWeight: '700' },
-  secondaryButton: { ...surface.buttonSecondary, borderColor: theme.accent },
-  secondaryText: { color: theme.accent, textAlign: 'center', fontWeight: '700' },
+  sectionTitle: { fontFamily: font.display, color: theme.textPrimary, fontSize: 17 },
+  button: surface.buttonSecondary,
+  buttonText: { fontFamily: font.uiBold, color: theme.textPrimary, textAlign: 'center' },
+  secondaryButton: surface.buttonSecondary,
+  secondaryText: { fontFamily: font.uiBold, color: theme.textPrimary, textAlign: 'center' },
   dangerButton: { ...surface.buttonSecondary, borderColor: theme.danger },
-  dangerText: { color: theme.danger, textAlign: 'center', fontWeight: '700' },
-  message: { textAlign: 'center', color: theme.textMuted },
+  dangerText: { fontFamily: font.uiBold, color: theme.danger, textAlign: 'center' },
+  message: { fontFamily: font.ui, textAlign: 'center', color: theme.textMuted },
   successMessage: { color: theme.success },
   errorMessage: { color: theme.danger },
-  disclaimer: { color: theme.textMuted, textAlign: 'center', fontSize: 12 },
+  disclaimer: { fontFamily: font.ui, color: theme.textMuted, textAlign: 'center', fontSize: 12 },
   modalBackdrop: { flex: 1, backgroundColor: theme.overlay, alignItems: 'center', justifyContent: 'center', padding: 20 },
   modalCard: { ...surface.cardElevated, width: '100%', maxWidth: 420, padding: 18, gap: 12 },
-  modalTitle: { fontFamily: font.display, color: theme.textPrimary, fontSize: 19, fontWeight: '700' },
-  modalBody: { color: theme.textSecondary, lineHeight: 20 },
+  modalTitle: { fontFamily: font.display, color: theme.textPrimary, fontSize: 19 },
+  modalBody: { fontFamily: font.ui, color: theme.textSecondary, lineHeight: 20 },
   modalActions: { gap: 10 },
-  modalDangerButton: { backgroundColor: theme.danger, borderRadius: radius.pill, padding: 13 },
-  modalDangerText: { color: theme.onAccent, textAlign: 'center', fontWeight: '700' },
+  modalDangerButton: { backgroundColor: theme.danger, borderRadius: radius.xl, minHeight: 44, justifyContent: 'center', padding: 12 },
+  modalDangerText: { fontFamily: font.uiBold, color: theme.onAccent, textAlign: 'center' },
   paywallSecondaryButton: surface.buttonSecondary,
-  paywallSecondaryText: { color: theme.textPrimary, textAlign: 'center', fontWeight: '700' }
-});
+  paywallSecondaryText: { fontFamily: font.uiBold, color: theme.textPrimary, textAlign: 'center' }
+}));
