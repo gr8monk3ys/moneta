@@ -369,7 +369,7 @@ details {
 video {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
   border-radius: var(--radius-lg);
   background: var(--ink);
 }

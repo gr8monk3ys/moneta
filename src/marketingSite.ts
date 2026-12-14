@@ -303,10 +303,13 @@ export function renderMarketingPage(req: Request): string {
 
         <section class="section" aria-labelledby="demo-heading">
           <div class="section-heading">
-            <p class="eyebrow">See it in 37 seconds</p>
+            <p class="eyebrow">See every feature in 73 seconds</p>
             <h2 id="demo-heading">Learn money the way you'd learn a language.</h2>
           </div>
-          <video src="/videos/moneta-demo.mp4" controls playsinline preload="metadata" aria-label="Moneta demo video"></video>
+          <video controls playsinline preload="none" poster="/videos/moneta-demo-v2-poster.jpg" aria-label="Moneta demo video">
+            <source src="/videos/moneta-demo-v2.mp4" type="video/mp4">
+            <track kind="captions" src="/videos/moneta-demo-v2.vtt" srclang="en" label="English" default>
+          </video>
         </section>
 
         <section class="section section-proof" aria-label="Positioning pillars">

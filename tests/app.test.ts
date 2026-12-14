@@ -1715,16 +1715,26 @@ describe('Moneta API auth + learning flow', () => {
     const { app } = buildApp();
 
     const page = await request(app).get('/');
-    const video = '<video src="/videos/moneta-demo.mp4" controls playsinline preload="metadata" aria-label="Moneta demo video">';
+    const video = '<video controls playsinline preload="none" poster="/videos/moneta-demo-v2-poster.jpg" aria-label="Moneta demo video">';
     expect(page.text).toContain(video);
+    expect(page.text).toContain('<source src="/videos/moneta-demo-v2.mp4" type="video/mp4">');
+    expect(page.text).toContain('<track kind="captions" src="/videos/moneta-demo-v2.vtt" srclang="en" label="English" default>');
     expect(page.text.indexOf(video)).toBeGreaterThan(page.text.indexOf('class="hero"'));
     expect(page.text.indexOf(video)).toBeLessThan(page.text.indexOf('class="section section-proof"'));
 
-    const mp4 = await request(app).get('/videos/moneta-demo.mp4');
+    const poster = await request(app).get('/videos/moneta-demo-v2-poster.jpg');
+    expect(poster.status).toBe(200);
+    expect(poster.headers['content-type']).toBe('image/jpeg');
+
+    const captions = await request(app).get('/videos/moneta-demo-v2.vtt');
+    expect(captions.status).toBe(200);
+    expect(captions.text.startsWith('WEBVTT')).toBe(true);
+
+    const mp4 = await request(app).get('/videos/moneta-demo-v2.mp4');
     expect(mp4.status).toBe(200);
     expect(mp4.headers['content-type']).toBe('video/mp4');
 
-    const range = await request(app).get('/videos/moneta-demo.mp4').set('Range', 'bytes=0-99');
+    const range = await request(app).get('/videos/moneta-demo-v2.mp4').set('Range', 'bytes=0-99');
     expect(range.status).toBe(206);
   });
 
