@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchProgress, repairStreak, type AuthContext } from '../lib/api';
 import { getLevelMeta } from '../lib/learningMetadata';
+import { countOf } from '../lib/plural';
 import { queryKeys } from '../lib/queryKeys';
 import { font, surface, theme } from '../lib/theme';
 
@@ -14,7 +15,7 @@ interface ProgressScreenProps {
 interface ProgressViewModel {
   level: string;
   skills: string;
-  mastery: string;
+  lessons: string;
   streak: string;
   plan: string;
 }
@@ -42,7 +43,7 @@ export function ProgressScreen(props: ProgressScreenProps) {
 
     try {
       const result = await repairStreak(props.userId, props.auth, getTimeZone());
-      setRepairStatus(`Streak repaired: ${result.streakDays} days. Finish a session today to keep it going.`);
+      setRepairStatus(`Streak repaired: ${countOf(result.streakDays, 'day')}. Finish a session today to keep it going.`);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.progress(props.userId) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.today(props.userId) })
@@ -72,12 +73,11 @@ export function ProgressScreen(props: ProgressScreenProps) {
 
   const progress = progressQuery.data;
   const levelMeta = getLevelMeta(progress.currentLevel);
-  const masteryValue = progress.totalSkills === 0 ? 0 : Math.round((progress.masteredSkills / progress.totalSkills) * 100);
   const hasStarted = progress.totalSkills > 0;
   const viewModel: ProgressViewModel = {
     level: levelMeta.title,
     skills: hasStarted ? `${progress.masteredSkills}/${progress.totalSkills}` : 'Ready',
-    mastery: hasStarted ? `${masteryValue}%` : 'Start',
+    lessons: hasStarted ? `${progress.completedLessons ?? 0}/${progress.totalLessons ?? 0}` : 'Start',
     streak: `${progress.streakDays}`,
     plan: progress.plan === 'pro' && progress.premiumActive ? 'Pro' : 'Free'
   };
@@ -93,7 +93,7 @@ export function ProgressScreen(props: ProgressScreenProps) {
       </View>
       <View style={styles.statsRow}>
         <View style={styles.stat}><Text style={styles.statValue}>{viewModel.skills}</Text><Text style={styles.statLabel}>{hasStarted ? 'Concepts' : 'First Lesson'}</Text></View>
-        <View style={styles.stat}><Text style={styles.statValue}>{viewModel.mastery}</Text><Text style={styles.statLabel}>Mastery</Text></View>
+        <View style={styles.stat}><Text style={styles.statValue}>{viewModel.lessons}</Text><Text style={styles.statLabel}>Lessons</Text></View>
         <View style={styles.stat}><Text style={styles.statValue}>{viewModel.streak}</Text><Text style={styles.statLabel}>Streak</Text></View>
       </View>
       {progress.streakRepairAvailable ? (

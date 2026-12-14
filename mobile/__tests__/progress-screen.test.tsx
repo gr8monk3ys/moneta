@@ -57,6 +57,23 @@ describe('ProgressScreen', () => {
     premiumActive: true
   };
 
+  it('shows lessons finished instead of repeating the concept count', async () => {
+    (api.fetchProgress as jest.Mock).mockResolvedValue({ ...proProgress, streakDays: 1, completedLessons: 3, totalLessons: 84 });
+
+    const screen = render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <ProgressScreen userId="u1" auth={auth} />
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('2/4')).toBeTruthy();
+      expect(screen.getByText('3/84')).toBeTruthy();
+      expect(screen.getByText('Lessons')).toBeTruthy();
+    });
+    expect(screen.queryByText('50%')).toBeNull();
+  });
+
   it('hides streak repair unless the server reports it available', async () => {
     (api.fetchProgress as jest.Mock).mockResolvedValue({ ...proProgress, streakRepairAvailable: false });
 

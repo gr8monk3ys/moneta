@@ -91,6 +91,7 @@ export interface TodayReviewItem {
   skillId: string;
   dueDate: string;
   contentItemId?: string;
+  lessonTitle?: string;
   prompt?: string;
   format?: 'mcq' | 'numeric' | 'scenario';
   choices?: string[];
@@ -160,7 +161,7 @@ interface SessionResponse {
   userId: string;
   streakDays: number;
   scheduledReviews: Array<{ itemId: string; skillId: string; dueDate: string }>;
-  gradedItems?: Array<{ skillId: string; itemId?: string; answer?: string; isCorrect: boolean }>;
+  gradedItems?: Array<{ skillId: string; itemId?: string; answer?: string; isCorrect: boolean; correctAnswer?: string }>;
   lessonProgress?: {
     lessonId: string;
     completed: boolean;

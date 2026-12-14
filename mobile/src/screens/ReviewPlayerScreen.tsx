@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { completeSession, fetchToday, type AuthContext, type SessionItemResult, type TodayResponse } from '../lib/api';
+import { countOf } from '../lib/plural';
 import { font, surface, theme } from '../lib/theme';
 
 interface ReviewPlayerProps {
@@ -58,9 +59,9 @@ function ReviewEmptyState(props: {
         <View style={styles.hero}>
           <Text style={styles.heroTitle}>{props.title}</Text>
           <Text style={styles.heroSubtitle}>No playable reviews due right now.</Text>
-          {props.dueLockedCount > 0 ? <Text style={styles.heroSubtitle}>{props.dueLockedCount} reviews locked (Pro).</Text> : null}
-          {props.dueUnavailableCount > 0 ? <Text style={styles.heroSubtitle}>{props.dueUnavailableCount} reviews missing content.</Text> : null}
-          <Text style={styles.heroSubtitle}>Practice set available: {props.practiceReviewsCount} skills.</Text>
+          {props.dueLockedCount > 0 ? <Text style={styles.heroSubtitle}>{countOf(props.dueLockedCount, 'review')} locked (Pro).</Text> : null}
+          {props.dueUnavailableCount > 0 ? <Text style={styles.heroSubtitle}>{countOf(props.dueUnavailableCount, 'review')} missing content.</Text> : null}
+          <Text style={styles.heroSubtitle}>Practice set available: {countOf(props.practiceReviewsCount, 'skill')}.</Text>
         </View>
         <Pressable style={styles.button} onPress={props.onStartPractice} disabled={props.submitting}>
           <Text style={styles.buttonText}>Practice Now</Text>
@@ -79,8 +80,8 @@ function ReviewEmptyState(props: {
         <Text style={styles.heroSubtitle}>
           {props.mode === 'practice' ? 'No practice reviews available right now.' : 'No playable reviews due right now.'}
         </Text>
-        {props.lockedCount > 0 ? <Text style={styles.heroSubtitle}>{props.lockedCount} reviews locked (Pro).</Text> : null}
-        {props.unavailableCount > 0 ? <Text style={styles.heroSubtitle}>{props.unavailableCount} reviews missing content.</Text> : null}
+        {props.lockedCount > 0 ? <Text style={styles.heroSubtitle}>{countOf(props.lockedCount, 'review')} locked (Pro).</Text> : null}
+        {props.unavailableCount > 0 ? <Text style={styles.heroSubtitle}>{countOf(props.unavailableCount, 'review')} missing content.</Text> : null}
       </View>
       <Pressable style={styles.secondaryButton} onPress={() => props.onExit(false)}>
         <Text style={styles.secondaryButtonText}>Back</Text>
@@ -113,7 +114,7 @@ function ReviewSubmittedView(props: {
 
       <View style={styles.hero}>
         <Text style={styles.heroTitle}>{props.mode === 'practice' ? 'Practice Submitted' : 'Reviews Submitted'}</Text>
-        <Text style={styles.heroSubtitle}>Streak: {props.submitted.streakDays} days</Text>
+        <Text style={styles.heroSubtitle}>Streak: {countOf(props.submitted.streakDays, 'day')}</Text>
       </View>
 
       {props.error ? <Text style={styles.error}>{props.error}</Text> : null}
@@ -128,8 +129,9 @@ function ReviewSubmittedView(props: {
           return (
             <View key={itemId} style={styles.resultItem}>
               <Text style={styles.prompt}>{prefix} {index + 1}. {entry.prompt}</Text>
-              <Text style={styles.meta}>Skill: {entry.skillId}</Text>
+              {entry.lessonTitle ? <Text style={styles.meta}>From {entry.lessonTitle}</Text> : null}
               <Text style={styles.meta}>Your answer: {props.answers[itemId]}</Text>
+              {graded && !graded.isCorrect && graded.correctAnswer ? <Text style={styles.meta}>Right answer: {graded.correctAnswer}</Text> : null}
               {entry.explanation ? <Text style={styles.explanationBody}>{entry.explanation}</Text> : null}
             </View>
           );
@@ -153,8 +155,8 @@ function ReviewQuestionCard(props: {
     <>
       <View style={styles.hero}>
         <Text style={styles.heroTitle}>{props.title}</Text>
-        <Text style={styles.heroSubtitle}>Skill: {props.item.skillId}</Text>
-        {props.lockedCount > 0 ? <Text style={styles.heroSubtitle}>{props.lockedCount} locked reviews (Pro).</Text> : null}
+        {props.item.lessonTitle ? <Text style={styles.heroSubtitle}>From {props.item.lessonTitle}</Text> : null}
+        {props.lockedCount > 0 ? <Text style={styles.heroSubtitle}>{countOf(props.lockedCount, 'locked review')} (Pro).</Text> : null}
       </View>
 
       <View style={styles.card}>

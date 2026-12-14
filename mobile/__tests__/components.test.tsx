@@ -53,6 +53,8 @@ describe('mobile presentational components', () => {
       streakDays: 7,
       masteredSkills: 2,
       totalSkills: 4,
+      completedLessons: 5,
+      totalLessons: 84,
       plan: 'free',
       premiumActive: false
     });
@@ -127,7 +129,7 @@ describe('mobile presentational components', () => {
     await waitFor(() => {
       expect(progress.getByText('Everyday Decisions')).toBeTruthy();
       expect(progress.getByText('2/4')).toBeTruthy();
-      expect(progress.getByText('50%')).toBeTruthy();
+      expect(progress.getByText('5/84')).toBeTruthy();
       expect(progress.getByText('7')).toBeTruthy();
     });
   });

@@ -185,6 +185,7 @@ export function LessonPlayerScreen(props: LessonPlayerProps) {
               <View key={entry.itemId} style={styles.reviewItem}>
                 <Text style={styles.reviewPrompt}>{prefix} {index + 1}. {entry.prompt}</Text>
                 <Text style={styles.reviewAnswer}>Your answer: {state.answers[entry.itemId]}</Text>
+                {graded && !graded.isCorrect && graded.correctAnswer ? <Text style={styles.reviewAnswer}>Right answer: {graded.correctAnswer}</Text> : null}
                 {entry.explanation ? <Text style={styles.reviewExplanation}>{entry.explanation}</Text> : null}
               </View>
             );

@@ -59,7 +59,7 @@ describe('lesson and review player screens', () => {
       scheduledReviews: [],
       gradedItems: [
         { itemId: 'item-1', skillId: 'cash-flow', answer: 'Money moving in and out', isCorrect: true },
-        { itemId: 'item-2', skillId: 'net-income', answer: 'It helps you save.', isCorrect: false }
+        { itemId: 'item-2', skillId: 'net-income', answer: 'It helps you save.', isCorrect: false, correctAnswer: 'It gives you room to save' }
       ],
       lessonProgress: {
         lessonId: 'lesson-1',
@@ -91,7 +91,9 @@ describe('lesson and review player screens', () => {
       expect(screen.getByText('Score 50% • 1/2 correct • coverage 100%')).toBeTruthy();
       expect(screen.getByText('Correct 1. What is cash flow?')).toBeTruthy();
       expect(screen.getByText('Review 2. Write one reason a positive cash flow matters.')).toBeTruthy();
+      expect(screen.getByText('Right answer: It gives you room to save')).toBeTruthy();
     });
+    expect(screen.getAllByText(/Right answer:/)).toHaveLength(1);
 
     fireEvent.press(screen.getByText('Back to Path'));
     expect(onExit).toHaveBeenCalledWith(true);
@@ -301,6 +303,7 @@ describe('lesson and review player screens', () => {
             itemId: 'practice-1',
             contentItemId: 'content-1',
             skillId: 'budgeting',
+            lessonTitle: 'Budget Basics',
             dueDate: new Date().toISOString(),
             prompt: 'A budget helps you do what?',
             format: 'mcq',
@@ -363,17 +366,21 @@ describe('lesson and review player screens', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Practice set available: 1 skills.')).toBeTruthy();
+      expect(screen.getByText('Practice set available: 1 skill.')).toBeTruthy();
     });
 
     fireEvent.press(screen.getByText('Practice Now'));
+    expect(screen.getByText('From Budget Basics')).toBeTruthy();
+    expect(screen.queryByText(/Skill: /)).toBeNull();
     fireEvent.press(screen.getByText('Plan spending'));
     fireEvent.press(screen.getByText('Submit Reviews'));
 
     await waitFor(() => {
       expect(screen.getByText('Practice Submitted')).toBeTruthy();
+      expect(screen.getByText('Streak: 6 days')).toBeTruthy();
       expect(screen.getByText('Correct 1. A budget helps you do what?')).toBeTruthy();
     });
+    expect(screen.queryByText(/Skill: /)).toBeNull();
 
     fireEvent.press(screen.getByText('Reload'));
 
@@ -462,7 +469,7 @@ describe('lesson and review player screens', () => {
     );
 
     await waitFor(() => {
-      expect(failureFlow.getByText('Practice set available: 1 skills.')).toBeTruthy();
+      expect(failureFlow.getByText('Practice set available: 1 skill.')).toBeTruthy();
     });
 
     fireEvent.press(failureFlow.getByText('Practice Now'));
@@ -617,7 +624,7 @@ describe('lesson and review player screens', () => {
       />
     );
 
-    expect(dueEmpty.getByText('1 reviews locked (Pro).')).toBeTruthy();
+    expect(dueEmpty.getByText('1 review locked (Pro).')).toBeTruthy();
     fireEvent.press(dueEmpty.getByText('Practice Now'));
     expect(onStartPractice).toHaveBeenCalled();
     fireEvent.press(dueEmpty.getByText('Back'));

@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { completeSession, fetchLessonDetails, fetchProgress, fetchToday, refreshSession, submitPlacement, type AuthContext } from '../lib/api';
 import { getLevelMeta } from '../lib/learningMetadata';
+import { countOf } from '../lib/plural';
 import { queryKeys } from '../lib/queryKeys';
 import { font, surface, theme } from '../lib/theme';
 
@@ -244,7 +245,7 @@ export function HomeScreen(props: HomeProps) {
         <Text style={styles.cardTitle}>Streak</Text>
         <View style={styles.streakRow}>
           <View style={styles.streakCoin} />
-          <Text style={styles.streak}>{progress ? String(progress.streakDays) : '—'} days</Text>
+          <Text style={styles.streak}>{progress ? countOf(progress.streakDays, 'day') : '— days'}</Text>
         </View>
       </View>
 
