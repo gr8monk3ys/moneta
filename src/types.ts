@@ -109,6 +109,7 @@ export interface ReviewItem {
   skillId: string;
   dueDate: string;
   contentItemId?: string;
+  lessonTitle?: string;
   prompt?: string;
   format?: LessonItemFormat;
   choices?: string[];

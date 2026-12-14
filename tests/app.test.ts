@@ -824,6 +824,9 @@ describe('Moneta API auth + learning flow', () => {
     });
     expect(unresolved.contentItemId).toBeUndefined();
     expect(unresolved.prompt).toBeUndefined();
+
+    const playable = response.body.dueReviews.find((review: { skillId: string }) => review.skillId === 'apr-vs-apy');
+    expect(playable).toMatchObject({ skillId: 'apr-vs-apy', lessonTitle: 'Cash Flow Basics', locked: false });
   });
 
   it('supports standalone answer grading, numeric equivalence, and blank normalized answers', async () => {
@@ -868,6 +871,26 @@ describe('Moneta API auth + learning flow', () => {
         isCorrect: false
       }
     ]);
+  });
+
+  it('tells the learner the right answer only for items they got wrong', async () => {
+    const { app, accessToken } = await buildAuthedApp();
+
+    const graded = await request(app)
+      .post('/api/sessions/complete')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({
+        timeZone: 'UTC',
+        itemResults: [
+          { itemId: 'item-budget-001', skillId: 'basic-budgeting', answer: '250' },
+          { itemId: 'item-apr-001', skillId: 'apr-vs-apy', answer: 'borrowing cost' }
+        ]
+      });
+
+    expect(graded.status).toBe(200);
+    expect(graded.body.gradedItems[0]).toMatchObject({ itemId: 'item-budget-001', isCorrect: false, correctAnswer: '300' });
+    expect(graded.body.gradedItems[1]).toMatchObject({ itemId: 'item-apr-001', isCorrect: true });
+    expect(graded.body.gradedItems[1].correctAnswer).toBeUndefined();
   });
 
   it('rejects standalone grading mismatches and missing lessons in both grading paths', async () => {

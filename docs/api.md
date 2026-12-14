@@ -74,6 +74,7 @@ Returns reviews that are currently due (based on persisted per-skill schedule) a
 - Includes `entitlement` and `features` so clients can render free-vs-pro limits.
 - Free users are limited to a capped due-review queue (`features.maxDueReviews`), while active Pro users receive the full queue.
 - `nextLesson` returns lesson metadata only (no answer keys).
+- Playable reviews include `lessonTitle`, the lesson the question comes from, so clients can label it without showing internal skill ids.
 
 ### `GET /api/learn/path/:userId`
 Returns curriculum path metadata for the authenticated user.
@@ -92,6 +93,7 @@ Stores item outcomes, updates streak, and schedules review items.
 - Optional body field: `lessonId` to evaluate and persist lesson completion against ordered curriculum progression.
 - Optional header fallback: `x-user-timezone` if `timeZone` is omitted.
 - Response may include `lessonProgress` with completion score/coverage metadata when `lessonId` is provided.
+- `gradedItems` entries the learner got wrong include `correctAnswer`, so the results screen can show the right answer after submission. Correct entries omit it.
 
 ### `GET /api/progress/:userId`
 Returns level, streak, and mastery summary. `:userId` must match token subject.

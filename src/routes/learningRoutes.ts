@@ -146,6 +146,7 @@ function toReviewQueues(user: UserProfile): {
     return {
       ...review,
       contentItemId: resolved.item.itemId,
+      lessonTitle: resolved.lesson?.title,
       prompt: resolved.item.prompt,
       format: resolved.item.format,
       choices: resolved.item.choices,
@@ -399,7 +400,7 @@ function gradeLessonAnswers(
   lessonId: string,
   itemResults: Array<{ skillId: string; itemId?: string; answer?: string; isCorrect?: boolean }>
 ): {
-  gradedItems?: Array<{ skillId: string; itemId?: string; answer?: string; isCorrect: boolean }>;
+  gradedItems?: Array<{ skillId: string; itemId?: string; answer?: string; isCorrect: boolean; correctAnswer?: string }>;
   computedResults: Array<{ skillId: string; isCorrect: boolean }>;
 } {
   const lesson = getLessonById(lessonId);
@@ -408,7 +409,7 @@ function gradeLessonAnswers(
   }
 
   const byItemId = new Map(lesson.items.map((item) => [item.itemId, item] as const));
-  const gradedItems: Array<{ skillId: string; itemId?: string; answer?: string; isCorrect: boolean }> = [];
+  const gradedItems: Array<{ skillId: string; itemId?: string; answer?: string; isCorrect: boolean; correctAnswer?: string }> = [];
   const computedResults: Array<{ skillId: string; isCorrect: boolean }> = [];
 
   for (const result of itemResults) {
@@ -435,7 +436,7 @@ function gradeLessonAnswers(
     const acceptable = item.acceptableAnswers ?? [item.correctAnswer];
     const isCorrect = isAnswerCorrect(result.answer, acceptable);
     computedResults.push({ skillId: item.skillId, isCorrect });
-    gradedItems.push({ skillId: item.skillId, itemId: item.itemId, answer: result.answer, isCorrect });
+    gradedItems.push({ skillId: item.skillId, itemId: item.itemId, answer: result.answer, isCorrect, ...(isCorrect ? {} : { correctAnswer: item.correctAnswer }) });
   }
 
   return {
@@ -448,7 +449,7 @@ function gradeStandaloneAnswers(
   user: UserProfile,
   itemResults: Array<{ skillId: string; itemId?: string; answer?: string; isCorrect?: boolean }>
 ): {
-  gradedItems?: Array<{ skillId: string; itemId?: string; answer?: string; isCorrect: boolean }>;
+  gradedItems?: Array<{ skillId: string; itemId?: string; answer?: string; isCorrect: boolean; correctAnswer?: string }>;
   computedResults: Array<{ skillId: string; isCorrect: boolean }>;
 } {
   const features = resolveFeatureAccess(normalizeEntitlement(user.entitlement));
@@ -463,7 +464,7 @@ function gradeStandaloneAnswers(
     }
   }
 
-  const gradedItems: Array<{ skillId: string; itemId?: string; answer?: string; isCorrect: boolean }> = [];
+  const gradedItems: Array<{ skillId: string; itemId?: string; answer?: string; isCorrect: boolean; correctAnswer?: string }> = [];
   const computedResults: Array<{ skillId: string; isCorrect: boolean }> = [];
 
   for (const result of itemResults) {
@@ -494,7 +495,7 @@ function gradeStandaloneAnswers(
     const acceptable = resolved.item.acceptableAnswers ?? [resolved.item.correctAnswer];
     const isCorrect = isAnswerCorrect(result.answer, acceptable);
     computedResults.push({ skillId: resolved.item.skillId, isCorrect });
-    gradedItems.push({ skillId: resolved.item.skillId, itemId: resolved.item.itemId, answer: result.answer, isCorrect });
+    gradedItems.push({ skillId: resolved.item.skillId, itemId: resolved.item.itemId, answer: result.answer, isCorrect, ...(isCorrect ? {} : { correctAnswer: resolved.item.correctAnswer }) });
   }
 
   return {
@@ -712,7 +713,7 @@ export function registerLearningRoutes(app: express.Express, deps: RouteDeps): v
       syncMasteryCompletions(user, nowIso);
 
       let computedResults: Array<{ skillId: string; isCorrect: boolean }> = [];
-      let gradedItems: Array<{ skillId: string; itemId?: string; answer?: string; isCorrect: boolean }> | undefined;
+      let gradedItems: Array<{ skillId: string; itemId?: string; answer?: string; isCorrect: boolean; correctAnswer?: string }> | undefined;
 
       if (parsed.data.lessonId) {
         const usesAnswers = parsed.data.itemResults.some((item) => typeof item.answer === 'string');
