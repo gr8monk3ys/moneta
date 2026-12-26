@@ -7,6 +7,7 @@ import { createApp } from '../src/app.js';
 import { createAccountThrottle } from '../src/throttle.js';
 import { listCurriculum } from '../src/data.js';
 import type { EmailService } from '../src/email.js';
+import { ApiError } from '../src/errors.js';
 import { errorHandler } from '../src/middleware/errorHandler.js';
 import { InMemoryUserRepository } from '../src/repository.memory.js';
 
@@ -1768,6 +1769,81 @@ describe('Moneta API auth + learning flow', () => {
         delete process.env.MARKETING_PRIVACY_URL;
       }
     }
+  });
+
+  it('reports disabled reset email the same way whether or not the account exists', async () => {
+    const unavailable = () => {
+      throw new ApiError(503, 'Password reset email is not available yet. Contact support.');
+    };
+    const { app } = buildApp(3600, 604800, {
+      assertAvailable: unavailable,
+      sendPasswordResetCode: async () => unavailable()
+    });
+    await request(app).post('/api/auth/register').send({ email: 'known@example.com', password: 'password123' });
+
+    for (const email of ['known@example.com', 'unknown@example.com']) {
+      const response = await request(app).post('/api/auth/password/reset/request').send({ email });
+      expect(response.status).toBe(503);
+      expect(response.body.error).toContain('not available yet');
+    }
+  });
+
+  it('serves a placement check without answer keys and places the learner from their answers', async () => {
+    const { app, accessToken, userId } = await buildAuthedApp();
+    const authorization = `Bearer ${accessToken}`;
+
+    const check = await request(app).get('/api/onboarding/placement').set('authorization', authorization);
+    expect(check.status).toBe(200);
+    const questions = check.body.questions as Array<{ itemId: string; prompt: string; choices: string[] }>;
+    expect(questions).toHaveLength(12);
+    for (const question of questions) {
+      expect(Object.keys(question).sort()).toEqual(['choices', 'itemId', 'prompt']);
+      expect(question.choices.length).toBeGreaterThan(1);
+    }
+
+    const keyed = new Map(listCurriculum(true).flatMap((lesson) => lesson.items).map((item) => [item.itemId, item.correctAnswer]));
+    const answers = questions.map((question, index) => ({
+      itemId: question.itemId,
+      answer: index < 8 ? String(keyed.get(question.itemId)) : 'not a choice'
+    }));
+    const placed = await request(app).post('/api/onboarding/placement').set('authorization', authorization).send({ answers });
+    expect(placed.status).toBe(200);
+    expect(placed.body).toEqual({ userId, level: 'F3', correctAnswers: 8, totalQuestions: 12 });
+
+    const today = await request(app).get(`/api/learn/today/${userId}`).set('authorization', authorization);
+    expect(today.body.nextLesson.level).toBe('F3');
+  });
+
+  it('counts each placement question once and rejects items outside the check', async () => {
+    const { app, accessToken } = await buildAuthedApp();
+    const authorization = `Bearer ${accessToken}`;
+    const repeated = await request(app).post('/api/onboarding/placement').set('authorization', authorization)
+      .send({ answers: Array.from({ length: 12 }, () => ({ itemId: 'item-apr-001', answer: 'borrowing cost' })) });
+    expect(repeated.body).toMatchObject({ level: 'F1', correctAnswers: 1, totalQuestions: 12 });
+
+    const unknown = await request(app).post('/api/onboarding/placement').set('authorization', authorization)
+      .send({ answers: [{ itemId: 'nope', answer: 'x' }] });
+    expect(unknown.status).toBe(400);
+  });
+
+  it('lets the Vercel cron prune tokens with CRON_SECRET, and nothing else with it', async () => {
+    const app = createApp({
+      repository: new InMemoryUserRepository(),
+      jwtSecret: 'test-secret',
+      jwtRefreshSecret: 'test-refresh-secret',
+      jwtAccessTtlSeconds: 3600,
+      jwtRefreshTtlSeconds: 604800,
+      allowedOrigins: [],
+      metricsToken: 'metrics-token',
+      cronSecret: 'cron-secret',
+      trustProxy: false
+    });
+    const get = (url: string, token: string) => request(app).get(url).set('authorization', `Bearer ${token}`);
+
+    expect((await get('/internal/prune-refresh-tokens', 'cron-secret')).status).toBe(200);
+    expect((await get('/internal/prune-refresh-tokens', 'metrics-token')).status).toBe(200);
+    expect((await get('/internal/prune-refresh-tokens', 'wrong')).status).toBe(401);
+    expect((await get('/metrics', 'cron-secret')).status).toBe(401);
   });
 
   it('returns a server error when password reset email service is not configured', async () => {

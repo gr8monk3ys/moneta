@@ -6,13 +6,19 @@ import { normalizeEntitlement, resolveFeatureAccess } from '../billing.js';
 import { getKnownSkillIds, getLessonById, getNextLessonForLevel, getNextLessonForProgress, isLessonCompleted, listCurriculum } from '../data.js';
 import { applyItemResult, higherLevel, isValidTimeZone, markSessionActivity, MASTERY_THRESHOLD, placeUser, repairStreak, type StreakRepairFailureReason } from '../engine.js';
 import { ApiError } from '../errors.js';
+import { gradePlacement, listPlacementQuestions } from '../placement.js';
 import type { ReviewItem, UserProfile } from '../types.js';
 import type { RouteDeps } from './types.js';
 
-const placementSchema = z.object({
-  correctAnswers: z.number().int().min(0),
-  totalQuestions: z.number().int().min(1)
-});
+const placementSchema = z.union([
+  z.object({
+    answers: z.array(z.object({ itemId: z.string().min(1), answer: z.string() })).min(1).max(100)
+  }),
+  z.object({
+    correctAnswers: z.number().int().min(0),
+    totalQuestions: z.number().int().min(1)
+  })
+]);
 
 const sessionItemSchema = z.object({
   skillId: z.string().min(1),
@@ -572,6 +578,10 @@ export const __testables = {
 } as const;
 
 export function registerLearningRoutes(app: express.Express, deps: RouteDeps): void {
+  app.get('/api/onboarding/placement', authenticateJwt(deps.jwtSecret), (_req, res) => {
+    res.status(200).json({ questions: listPlacementQuestions() });
+  });
+
   app.post('/api/onboarding/placement', authenticateJwt(deps.jwtSecret), (req: AuthenticatedRequest, res, next: NextFunction) => {
     Promise.resolve().then(async () => {
       const parsed = placementSchema.safeParse(req.body);
@@ -579,12 +589,15 @@ export function registerLearningRoutes(app: express.Express, deps: RouteDeps): v
         throw new ApiError(400, 'Invalid placement payload', parsed.error.flatten());
       }
 
+      const { correctAnswers, totalQuestions } = 'answers' in parsed.data
+        ? gradePlacement(parsed.data.answers)
+        : parsed.data;
       const userId = String(req.auth?.sub ?? '');
       const user = await findUserOrThrow(deps, userId);
       // Placement may be re-run; never let a low score demote a user who has progressed.
-      user.currentLevel = higherLevel(user.currentLevel, placeUser(parsed.data.correctAnswers, parsed.data.totalQuestions));
+      user.currentLevel = higherLevel(user.currentLevel, placeUser(correctAnswers, totalQuestions));
       await deps.repository.upsertUserProfile(user);
-      res.status(200).json({ userId, level: user.currentLevel });
+      res.status(200).json({ userId, level: user.currentLevel, correctAnswers, totalQuestions });
     }).catch(next);
   });
 
