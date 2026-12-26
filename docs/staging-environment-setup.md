@@ -69,7 +69,11 @@ Notes:
 
 ## 3) GitHub Actions staging deploy
 
-Workflow: `.github/workflows/deploy-staging.yml` (defaults to `push` on branch `work` and `workflow_dispatch`).
+Workflow: `.github/workflows/deploy-staging.yml`. It runs only when you start it by hand (`workflow_dispatch`).
+
+- With none of the secrets below set, it says so and skips; nothing fails.
+- With only some set, it fails before deploying and names the missing ones.
+- When a deployed release fails its health check, the `rollback` job switches back to the previous one. A run that stopped before its release went live leaves the live release alone.
 
 Create a GitHub **Environment** named `staging` and set:
 

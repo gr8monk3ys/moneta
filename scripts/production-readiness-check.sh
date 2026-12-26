@@ -9,11 +9,16 @@ required_vars=(
   METRICS_TOKEN
   CORS_ORIGINS
   BILLING_WEBHOOK_SECRET
-  SMTP_HOST
-  SMTP_USER
-  SMTP_PASS
-  SMTP_FROM
 )
+
+is_disabled() {
+  [[ "$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]')" == "disabled" ]]
+}
+
+# EMAIL_DELIVERY=disabled launches without password reset email, as src/email.ts allows.
+if ! is_disabled "${EMAIL_DELIVERY:-}"; then
+  required_vars+=(SMTP_HOST SMTP_USER SMTP_PASS SMTP_FROM)
+fi
 
 is_weak_secret() {
   local value="$1"
@@ -107,8 +112,8 @@ if [[ -n "${GOOGLE_PLAY_SERVICE_ACCOUNT_JSON:-}" || -n "${GOOGLE_PLAY_PACKAGE_NA
   fi
 fi
 
-if [[ "$has_apple_config" != "true" && "$has_google_config" != "true" ]]; then
-  echo "At least one billing provider must be configured in production (Apple or Google Play)." >&2
+if [[ "$has_apple_config" != "true" && "$has_google_config" != "true" ]] && ! is_disabled "${SUBSCRIPTIONS:-}"; then
+  echo "At least one billing provider must be configured in production (Apple or Google Play), or set SUBSCRIPTIONS=disabled to launch without purchases." >&2
   exit 1
 fi
 

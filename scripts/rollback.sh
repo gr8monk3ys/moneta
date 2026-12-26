@@ -7,6 +7,8 @@ set -euo pipefail
 : "${DEPLOY_KNOWN_HOSTS:?DEPLOY_KNOWN_HOSTS is required}"
 
 DEPLOY_SERVICE_NAME="${DEPLOY_SERVICE_NAME:-moneta}"
+# Optional: the release that failed. When it never went live there is nothing to undo.
+RELEASE_ID="${RELEASE_ID:-}"
 
 known_hosts_file="$(mktemp)"
 trap 'rm -f "$known_hosts_file"' EXIT
@@ -18,15 +20,22 @@ ssh_args=(
 
 echo "Rolling back ${DEPLOY_SERVICE_NAME} on ${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}"
 ssh "${ssh_args[@]}" "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s -- \
-  "$DEPLOY_PATH" "$DEPLOY_SERVICE_NAME" <<'REMOTE_ROLLBACK'
+  "$DEPLOY_PATH" "$DEPLOY_SERVICE_NAME" "$RELEASE_ID" <<'REMOTE_ROLLBACK'
 set -euo pipefail
 
 deploy_path="$1"
 service_name="$2"
+failed_release="${3:-}"
 
 if [[ ! -L "${deploy_path}/current" ]]; then
   echo "Current release symlink is missing at ${deploy_path}/current" >&2
   exit 1
+fi
+
+current_target="$(readlink "${deploy_path}/current")"
+if [[ -n "$failed_release" && "${current_target##*/}" != "$failed_release" ]]; then
+  echo "Release ${failed_release} never went live; nothing to roll back."
+  exit 0
 fi
 
 if [[ ! -L "${deploy_path}/previous" ]]; then
@@ -34,7 +43,6 @@ if [[ ! -L "${deploy_path}/previous" ]]; then
   exit 1
 fi
 
-current_target="$(readlink "${deploy_path}/current")"
 previous_target="$(readlink "${deploy_path}/previous")"
 
 if [[ ! -d "$previous_target" ]]; then
