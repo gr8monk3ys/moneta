@@ -30,6 +30,7 @@ interface AppOptions {
   jwtRefreshTtlSeconds: number;
   allowedOrigins: string[];
   metricsToken?: string;
+  cronSecret?: string;
   trustProxy: boolean;
   authLimiterStore?: Store;
   apiLimiterStore?: Store;
@@ -72,7 +73,8 @@ export function createApp(options: AppOptions): express.Express {
     jwtRefreshSecret: options.jwtRefreshSecret,
     jwtAccessTtlSeconds: options.jwtAccessTtlSeconds,
     jwtRefreshTtlSeconds: options.jwtRefreshTtlSeconds,
-    metricsToken: options.metricsToken
+    metricsToken: options.metricsToken,
+    cronSecret: options.cronSecret
   };
 
   const authLimiter = rateLimit({

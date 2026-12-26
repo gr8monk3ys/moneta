@@ -189,6 +189,7 @@ export async function bootstrapFromEnv(): Promise<BootstrappedApp> {
     jwtRefreshTtlSeconds,
     allowedOrigins,
     metricsToken,
+    cronSecret: process.env.CRON_SECRET?.trim() || undefined,
     trustProxy,
     authLimiterStore: rateLimitResources.authLimiterStore,
     apiLimiterStore: rateLimitResources.apiLimiterStore

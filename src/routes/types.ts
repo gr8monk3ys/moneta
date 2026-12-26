@@ -13,4 +13,5 @@ export interface RouteDeps {
   jwtAccessTtlSeconds: number;
   jwtRefreshTtlSeconds: number;
   metricsToken?: string;
+  cronSecret?: string;
 }

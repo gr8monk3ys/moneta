@@ -3,6 +3,8 @@ import { ApiError } from './errors.js';
 import { logInfo } from './logger.js';
 
 export interface EmailService {
+  /** Throws when reset email is switched off, before anyone looks up the account. */
+  assertAvailable?(): void;
   sendPasswordResetCode(input: { to: string; code: string; expiresAt: string }): Promise<void>;
 }
 
@@ -21,11 +23,10 @@ export function createEmailService(options: { nodeEnv: string }): EmailService {
       // until SMTP credentials land. Anything else stays a boot failure.
       if (process.env.EMAIL_DELIVERY?.trim().toLowerCase() === 'disabled') {
         logInfo({ message: 'EMAIL_DELIVERY=disabled: password reset emails are unavailable until SMTP is configured' });
-        return {
-          sendPasswordResetCode: async () => {
-            throw new ApiError(503, 'Password reset email is not available yet. Contact support.');
-          }
+        const unavailable = (): never => {
+          throw new ApiError(503, 'Password reset email is not available yet. Contact support.');
         };
+        return { assertAvailable: unavailable, sendPasswordResetCode: async () => unavailable() };
       }
 
       throw new Error('SMTP_HOST must be set in production to enable password reset emails (or set EMAIL_DELIVERY=disabled to launch without it)');

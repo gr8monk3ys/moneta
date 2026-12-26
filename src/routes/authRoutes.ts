@@ -106,6 +106,9 @@ async function requestPasswordResetHandler(req: Request, res: Response, deps: Ro
     throw new ApiError(400, 'Invalid password reset payload', parsed.error.flatten());
   }
 
+  // Checked before the lookup, so the answer is the same for registered and unknown emails.
+  deps.emailService.assertAvailable?.();
+
   const normalizedEmail = parsed.data.email.toLowerCase();
   const user = await deps.repository.getAuthUserByEmail(normalizedEmail);
 
