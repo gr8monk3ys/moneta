@@ -12,7 +12,7 @@ import type { RouteDeps } from './types.js';
 
 const placementSchema = z.union([
   z.object({
-    answers: z.array(z.object({ itemId: z.string().min(1), answer: z.string() })).min(1).max(100)
+    answers: z.array(z.object({ itemId: z.string().min(1), answer: z.string() })).max(100)
   }),
   z.object({
     correctAnswers: z.number().int().min(0),

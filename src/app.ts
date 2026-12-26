@@ -77,11 +77,15 @@ export function createApp(options: AppOptions): express.Express {
     cronSecret: options.cronSecret
   };
 
+  // JSON like every other error, so the app can show it.
+  const rateLimitMessage = { error: 'Too many requests. Please try again later.' };
+
   const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 20,
     standardHeaders: true,
     legacyHeaders: false,
+    message: rateLimitMessage,
     store: options.authLimiterStore
   });
 
@@ -90,6 +94,7 @@ export function createApp(options: AppOptions): express.Express {
     limit: 120,
     standardHeaders: true,
     legacyHeaders: false,
+    message: rateLimitMessage,
     store: options.apiLimiterStore
   });
 
