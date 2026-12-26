@@ -1826,6 +1826,33 @@ describe('Moneta API auth + learning flow', () => {
     expect(unknown.status).toBe(400);
   });
 
+  it('tells people what to fix instead of naming a payload', async () => {
+    const { app } = buildApp();
+    const short = { email: 'a@example.com', password: 'short' };
+
+    const register = await request(app).post('/api/auth/register').send(short);
+    expect(register.status).toBe(400);
+    expect(register.body.error).toBe('Enter a valid email and a password of at least 8 characters.');
+
+    const login = await request(app).post('/api/auth/login').send(short);
+    expect(login.status).toBe(400);
+    expect(login.body.error).toBe('Enter your email and your password (at least 8 characters).');
+
+    const reset = await request(app).post('/api/auth/password/reset/confirm').send({ email: 'a@example.com', code: '1', newPassword: 'short' });
+    expect(reset.status).toBe(400);
+    expect(reset.body.error).toBe('Enter the 8-digit code from the email and a new password of at least 8 characters.');
+  });
+
+  it('answers a malformed or oversized body with a client error, not a server error', async () => {
+    const { app } = buildApp();
+    const malformed = await request(app).post('/api/auth/login').set('content-type', 'application/json').send('{bad');
+    expect(malformed.status).toBe(400);
+    expect(malformed.body.error).toBe('Invalid request body');
+
+    const oversized = await request(app).post('/api/auth/login').send({ email: 'x'.repeat(200_000) });
+    expect(oversized.status).toBe(413);
+  });
+
   it('lets the Vercel cron prune tokens with CRON_SECRET, and nothing else with it', async () => {
     const app = createApp({
       repository: new InMemoryUserRepository(),

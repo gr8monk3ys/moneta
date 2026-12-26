@@ -2,7 +2,17 @@ import type { NextFunction, Response } from 'express';
 import { ApiError } from '../errors.js';
 import { logError, type RequestLoggerRequest } from '../logger.js';
 
-export function errorHandler(err: unknown, req: RequestLoggerRequest, res: Response, _next: NextFunction): void {
+// Express's own failures (unreadable JSON, a body over the limit) carry a 4xx `status`.
+function toClientError(err: unknown): unknown {
+  const status = err instanceof Error && 'status' in err ? err.status : undefined;
+  if (err instanceof ApiError || typeof status !== 'number' || status < 400 || status >= 500) {
+    return err;
+  }
+  return new ApiError(status, status === 413 ? 'Request body is too large' : 'Invalid request body');
+}
+
+export function errorHandler(rawError: unknown, req: RequestLoggerRequest, res: Response, _next: NextFunction): void {
+  const err = toClientError(rawError);
   if (err instanceof ApiError) {
     logError({
       message: err.message,

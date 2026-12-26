@@ -75,7 +75,7 @@ async function issueTokenPair(deps: RouteDeps, userId: string, email: string, se
 async function registerHandler(req: Request, res: Response, deps: RouteDeps): Promise<void> {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) {
-    throw new ApiError(400, 'Invalid register payload', parsed.error.flatten());
+    throw new ApiError(400, 'Enter a valid email and a password of at least 8 characters.', parsed.error.flatten());
   }
 
   const { email, password } = parsed.data;
@@ -103,7 +103,7 @@ async function registerHandler(req: Request, res: Response, deps: RouteDeps): Pr
 async function requestPasswordResetHandler(req: Request, res: Response, deps: RouteDeps): Promise<void> {
   const parsed = passwordResetRequestSchema.safeParse(req.body);
   if (!parsed.success) {
-    throw new ApiError(400, 'Invalid password reset payload', parsed.error.flatten());
+    throw new ApiError(400, 'Enter a valid email.', parsed.error.flatten());
   }
 
   // Checked before the lookup, so the answer is the same for registered and unknown emails.
@@ -140,7 +140,7 @@ async function requestPasswordResetHandler(req: Request, res: Response, deps: Ro
 async function confirmPasswordResetHandler(req: Request, res: Response, deps: RouteDeps): Promise<void> {
   const parsed = passwordResetConfirmSchema.safeParse(req.body);
   if (!parsed.success) {
-    throw new ApiError(400, 'Invalid password reset payload', parsed.error.flatten());
+    throw new ApiError(400, 'Enter the 8-digit code from the email and a new password of at least 8 characters.', parsed.error.flatten());
   }
 
   const normalizedEmail = parsed.data.email.toLowerCase();
@@ -185,7 +185,7 @@ async function confirmPasswordResetHandler(req: Request, res: Response, deps: Ro
 async function loginHandler(req: Request, res: Response, deps: RouteDeps): Promise<void> {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
-    throw new ApiError(400, 'Invalid login payload', parsed.error.flatten());
+    throw new ApiError(400, 'Enter your email and your password (at least 8 characters).', parsed.error.flatten());
   }
 
   const { email, password, sessionId } = parsed.data;
