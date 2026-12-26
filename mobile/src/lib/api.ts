@@ -105,6 +105,7 @@ export interface TodayResponse {
   nextLesson?: { lessonId: string; title: string; estimatedMinutes: number };
   entitlement: Entitlement;
   features: FeatureAccess;
+  subscriptionsAvailable?: boolean;
 }
 
 export interface PathLesson {

@@ -61,6 +61,8 @@ export interface VerifiedPurchase {
 }
 
 export interface BillingVerifier {
+  /** True when SUBSCRIPTIONS=disabled, so the app offers nothing it could not unlock. */
+  subscriptionsDisabled?: boolean;
   verifyPurchase(input: VerifyPurchaseInput): Promise<VerifiedPurchase>;
   verifyWebhookSignature(
     rawBody: Buffer,
@@ -514,6 +516,8 @@ export function createBillingVerifier(options: BillingVerifierOptions): BillingV
   }
 
   return {
+    subscriptionsDisabled: options.subscriptionsDisabled,
+
     async verifyPurchase(input: VerifyPurchaseInput): Promise<VerifiedPurchase> {
       if (options.subscriptionsDisabled) {
         throw new ApiError(503, 'Subscriptions are not available yet.');

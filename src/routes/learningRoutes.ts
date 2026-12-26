@@ -615,7 +615,8 @@ export function registerLearningRoutes(app: express.Express, deps: RouteDeps): v
         practiceReviews: today.practiceReviews,
         nextLesson: nextLesson ? toLessonOutline(nextLesson) : undefined,
         entitlement: today.entitlement,
-        features: today.features
+        features: today.features,
+        subscriptionsAvailable: !deps.billingVerifier.subscriptionsDisabled
       });
     }).catch(next);
   });

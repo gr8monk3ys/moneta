@@ -1826,6 +1826,26 @@ describe('Moneta API auth + learning flow', () => {
     expect(unknown.status).toBe(400);
   });
 
+  it('tells the app whether purchases are switched on', async () => {
+    for (const subscriptionsDisabled of [true, false]) {
+      const app = createApp({
+        repository: new InMemoryUserRepository(),
+        billingVerifier: createBillingVerifier({ nodeEnv: 'development', allowSandboxTokens: true, subscriptionsDisabled }),
+        jwtSecret: 'test-secret',
+        jwtRefreshSecret: 'test-refresh-secret',
+        jwtAccessTtlSeconds: 3600,
+        jwtRefreshTtlSeconds: 604800,
+        allowedOrigins: [],
+        trustProxy: false
+      });
+      const credentials = { email: 'plan@example.com', password: 'password123' };
+      await request(app).post('/api/auth/register').send(credentials);
+      const login = await request(app).post('/api/auth/login').send(credentials);
+      const today = await request(app).get(`/api/learn/today/${login.body.userId}`).set('authorization', `Bearer ${login.body.accessToken}`);
+      expect(today.body.subscriptionsAvailable).toBe(!subscriptionsDisabled);
+    }
+  });
+
   it('tells people what to fix instead of naming a payload', async () => {
     const { app } = buildApp();
     const short = { email: 'a@example.com', password: 'short' };

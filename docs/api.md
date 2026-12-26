@@ -79,6 +79,7 @@ Returns reviews that are currently due (based on persisted per-skill schedule) a
 - Includes `entitlement` and `features` so clients can render free-vs-pro limits.
 - Free users are limited to a capped due-review queue (`features.maxDueReviews`), while active Pro users receive the full queue.
 - `nextLesson` returns lesson metadata only (no answer keys).
+- `subscriptionsAvailable` is `false` when the server runs with `SUBSCRIPTIONS=disabled`; the app then hides every purchase button.
 
 ### `GET /api/learn/path/:userId`
 Returns curriculum path metadata for the authenticated user.

@@ -114,6 +114,18 @@ describe('mobile presentational components', () => {
     expect(onChange).toHaveBeenCalledWith('learn');
   });
 
+  it('sells nothing while the server has subscriptions switched off', async () => {
+    const today = await api.fetchToday('u1', auth);
+    (api.fetchToday as jest.Mock).mockResolvedValue({ ...today, subscriptionsAvailable: false });
+    const screen = renderWithQueryClient(<LearnScreen userId="u1" auth={auth} onOpenLesson={jest.fn()} />);
+
+    await waitFor(() => expect(screen.getByText('Moneta Pro is not available yet')).toBeTruthy());
+    expect(screen.queryByText('Upgrade to Pro')).toBeNull();
+    expect(screen.queryByText('Restore Purchases')).toBeNull();
+    fireEvent.press(screen.getByText('Retirement'));
+    expect(screen.getByText('This lesson opens with Moneta Pro, which is not available yet.')).toBeTruthy();
+  });
+
   it('renders learn and progress screens', async () => {
     const learn = renderWithQueryClient(<LearnScreen userId="u1" auth={auth} onOpenLesson={jest.fn()} />);
     expect(learn.getByText('Learning Path')).toBeTruthy();
