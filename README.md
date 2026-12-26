@@ -1,6 +1,6 @@
 # moneta
 
-An iOS / Android finance-learning platform.
+An iOS and Android app that teaches personal finance in 5-minute lessons.
 
 ## Product documentation
 
