@@ -15,4 +15,5 @@ export type AppStackParamList = {
   Tabs: undefined;
   LessonPlayer: { lessonId: string };
   ReviewPlayer: undefined;
+  Placement: undefined;
 };

@@ -16,7 +16,7 @@ jest.mock('../src/providers/AuthProvider', () => ({
 jest.mock('../src/screens/HomeScreen', () => {
   const { Pressable, Text, View } = require('react-native');
   return {
-    HomeScreen: ({ onOpenLesson, onStartReviews }: { onOpenLesson: (lessonId: string) => void; onStartReviews: () => void }) => (
+    HomeScreen: ({ onOpenLesson, onStartReviews, onStartPlacement }: { onOpenLesson: (lessonId: string) => void; onStartReviews: () => void; onStartPlacement: () => void }) => (
       <View>
         <Text>Home Mock</Text>
         <Pressable onPress={() => onOpenLesson('lesson-1')}>
@@ -24,6 +24,9 @@ jest.mock('../src/screens/HomeScreen', () => {
         </Pressable>
         <Pressable onPress={onStartReviews}>
           <Text>Open Reviews</Text>
+        </Pressable>
+        <Pressable onPress={onStartPlacement}>
+          <Text>Open Placement</Text>
         </Pressable>
       </View>
     )
@@ -87,6 +90,18 @@ jest.mock('../src/screens/ReviewPlayerScreen', () => {
           <Text>Finish Reviews</Text>
         </Pressable>
       </View>
+    )
+  };
+});
+
+jest.mock('../src/screens/PlacementScreen', () => {
+  const { Pressable, Text } = require('react-native');
+  return {
+    PlacementScreen: ({ onExit }: { onExit: (updated: boolean) => void }) => (
+      <>
+        <Pressable onPress={() => onExit(false)}><Text>Leave Placement</Text></Pressable>
+        <Pressable onPress={() => onExit(true)}><Text>Finish Placement</Text></Pressable>
+      </>
     )
   };
 });
@@ -173,6 +188,30 @@ describe('AppNavigator', () => {
 
     fireEvent.press(screen.getByText('Profile Logout'));
     expect(mockLogout).toHaveBeenCalled();
+  });
+
+  it('opens the placement check from Home and refreshes only when the learner was placed', async () => {
+    const queryClient = createTestQueryClient();
+    const invalidateSpy = jest.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
+    const screen = render(
+      <QueryClientProvider client={queryClient}>
+        <NavigationContainer>
+          <AppNavigator />
+        </NavigationContainer>
+      </QueryClientProvider>
+    );
+
+    fireEvent.press(screen.getByText('Open Placement'));
+    await waitFor(() => expect(screen.getByText('Leave Placement')).toBeTruthy());
+    fireEvent.press(screen.getByText('Leave Placement'));
+    await waitFor(() => expect(screen.getByText('Home Mock')).toBeTruthy());
+    expect(invalidateSpy).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByText('Open Placement'));
+    await waitFor(() => expect(screen.getByText('Finish Placement')).toBeTruthy());
+    fireEvent.press(screen.getByText('Finish Placement'));
+    await waitFor(() => expect(screen.getByText('Home Mock')).toBeTruthy());
+    expect(invalidateSpy).toHaveBeenCalledTimes(4);
   });
 
   it('skips query invalidation when modal screens exit without updates', async () => {

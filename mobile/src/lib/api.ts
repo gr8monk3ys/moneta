@@ -147,9 +147,21 @@ export interface PathResponse {
   lessons: PathLesson[];
 }
 
-interface PlacementResponse {
+export interface PlacementQuestion {
+  itemId: string;
+  prompt: string;
+  choices: string[];
+}
+
+export type PlacementSubmission =
+  | { answers: Array<{ itemId: string; answer: string }> }
+  | { correctAnswers: number; totalQuestions: number };
+
+export interface PlacementResponse {
   userId: string;
   level: string;
+  correctAnswers: number;
+  totalQuestions: number;
 }
 
 export type SessionItemResult =
@@ -349,8 +361,11 @@ async function withAuthRetry<T>(auth: AuthContext, request: (token: string) => P
       rotated = await getRefreshedTokens(auth.refreshToken);
     } catch (refreshError) {
       // The session can no longer be refreshed. Surface a logout rather than leaving
-      // the caller stuck retrying against a revoked/expired session.
-      auth.onAuthInvalidated?.();
+      // the caller stuck retrying against a revoked/expired session. A lost connection
+      // or a busy server says nothing about the session, so it must not sign anyone out.
+      if (isAuthError(refreshError)) {
+        auth.onAuthInvalidated?.();
+      }
       throw refreshError;
     }
 
@@ -403,15 +418,17 @@ export async function refresh(refreshToken: string): Promise<AuthResponse> {
 
 /**
  * Rotate the session through the shared, de-duplicated refresh path so a manual
- * refresh cannot race an in-flight automatic one and spend a token twice. On failure
- * the session is treated as invalidated.
+ * refresh cannot race an in-flight automatic one and spend a token twice. A rejected
+ * refresh token means the session is invalidated.
  */
 export async function refreshSession(auth: AuthContext): Promise<void> {
   let rotated: AuthResponse;
   try {
     rotated = await getRefreshedTokens(auth.refreshToken);
   } catch (error) {
-    auth.onAuthInvalidated?.();
+    if (isAuthError(error)) {
+      auth.onAuthInvalidated?.();
+    }
     throw error;
   }
 
@@ -476,8 +493,12 @@ export async function syncEntitlement(auth: AuthContext, payload: SyncEntitlemen
   return withAuthRetry(auth, (token) => postJson<EntitlementResponse>('/api/billing/entitlements/sync', payload, token));
 }
 
-export async function submitPlacement(auth: AuthContext, score: { correctAnswers: number; totalQuestions: number }): Promise<PlacementResponse> {
-  return withAuthRetry(auth, (token) => postJson<PlacementResponse>('/api/onboarding/placement', score, token));
+export async function fetchPlacementQuestions(auth: AuthContext): Promise<{ questions: PlacementQuestion[] }> {
+  return withAuthRetry(auth, (token) => getJson<{ questions: PlacementQuestion[] }>('/api/onboarding/placement', token));
+}
+
+export async function submitPlacement(auth: AuthContext, submission: PlacementSubmission): Promise<PlacementResponse> {
+  return withAuthRetry(auth, (token) => postJson<PlacementResponse>('/api/onboarding/placement', submission, token));
 }
 
 export async function completeSession(

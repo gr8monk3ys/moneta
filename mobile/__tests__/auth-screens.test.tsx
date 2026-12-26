@@ -1,5 +1,5 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Linking, Modal } from 'react-native';
+import { Linking, Modal, Share } from 'react-native';
 import { HomeScreen } from '../src/screens/HomeScreen';
 import { LearnScreen } from '../src/screens/LearnScreen';
 import { LoginScreen } from '../src/screens/LoginScreen';
@@ -246,7 +246,7 @@ describe('mobile auth-driven screens', () => {
     const auth = { accessToken: 'a', refreshToken: 'r', onTokensUpdated };
 
     const screen = renderWithQueryClient(
-      <HomeScreen userId="u1" auth={auth} onOpenLesson={jest.fn()} onStartReviews={jest.fn()} />
+      <HomeScreen userId="u1" auth={auth} onOpenLesson={jest.fn()} onStartReviews={jest.fn()} onStartPlacement={jest.fn()} />
     );
 
     await waitFor(() => {
@@ -342,7 +342,7 @@ describe('mobile auth-driven screens', () => {
 
     const auth = { accessToken: 'a', refreshToken: 'r', onTokensUpdated: jest.fn() };
     const screen = renderWithQueryClient(
-      <HomeScreen userId="u1" auth={auth} onOpenLesson={onOpenLesson} onStartReviews={onStartReviews} />,
+      <HomeScreen userId="u1" auth={auth} onOpenLesson={onOpenLesson} onStartReviews={onStartReviews} onStartPlacement={jest.fn()} />,
       { queryClient }
     );
 
@@ -372,7 +372,7 @@ describe('mobile auth-driven screens', () => {
 
     const auth = { accessToken: 'a', refreshToken: 'r', onTokensUpdated: jest.fn() };
     const screen = renderWithQueryClient(
-      <HomeScreen userId="u1" auth={auth} onOpenLesson={jest.fn()} onStartReviews={jest.fn()} />
+      <HomeScreen userId="u1" auth={auth} onOpenLesson={jest.fn()} onStartReviews={jest.fn()} onStartPlacement={jest.fn()} />
     );
 
     await waitFor(() => {
@@ -421,7 +421,7 @@ describe('mobile auth-driven screens', () => {
     const auth = { accessToken: 'a', refreshToken: 'r', onTokensUpdated: jest.fn() };
 
     const screen = renderWithQueryClient(
-      <HomeScreen userId="u1" auth={auth} onOpenLesson={onOpenLesson} onStartReviews={onStartReviews} />
+      <HomeScreen userId="u1" auth={auth} onOpenLesson={onOpenLesson} onStartReviews={onStartReviews} onStartPlacement={jest.fn()} />
     );
 
     await waitFor(() => {
@@ -486,6 +486,7 @@ describe('mobile auth-driven screens', () => {
         onStartReviews={() => {
           throw new Error('reviews failed');
         }}
+        onStartPlacement={jest.fn()}
       />
     );
 
@@ -568,7 +569,7 @@ describe('mobile auth-driven screens', () => {
         userId="u1"
         auth={{ accessToken: 'a', refreshToken: 'r', onTokensUpdated: jest.fn() }}
         onOpenLesson={jest.fn()}
-        onStartReviews={jest.fn()}
+        onStartReviews={jest.fn()} onStartPlacement={jest.fn()}
       />
     );
 
@@ -615,6 +616,7 @@ describe('mobile auth-driven screens', () => {
       expect(screen.getByText('Up next: Next Up')).toBeTruthy();
     });
 
+    const invalidate = jest.spyOn(screen.queryClient, 'invalidateQueries');
     fireEvent.press(screen.getByText('Upgrade to Pro'));
 
     await waitFor(() => {
@@ -626,6 +628,9 @@ describe('mobile auth-driven screens', () => {
       });
       expect(screen.getByText('Moneta Pro unlocked in sandbox mode.')).toBeTruthy();
     });
+    // Home shows its plan from progress and Profile from the entitlement; both must catch up with the purchase.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['progress', 'u1'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['entitlement', 'u1'] });
   });
 
   it('handles paywall edge cases and lesson interactions in learn', async () => {
@@ -1158,6 +1163,9 @@ describe('mobile auth-driven screens', () => {
   });
 
   it('exports and deletes account from profile', async () => {
+    const share = jest.spyOn(Share, 'share')
+      .mockResolvedValueOnce({ action: Share.dismissedAction, activityType: undefined })
+      .mockResolvedValueOnce({ action: Share.sharedAction, activityType: undefined });
     const onLogout = jest.fn();
     const auth = { accessToken: 'a', refreshToken: 'r', onTokensUpdated: jest.fn() };
     (api.fetchEntitlement as jest.Mock).mockResolvedValue({
@@ -1185,6 +1193,12 @@ describe('mobile auth-driven screens', () => {
 
     fireEvent.press(screen.getByText('Export Account Data'));
     await waitFor(() => {
+      expect(screen.getByText('Export cancelled. Nothing was saved.')).toBeTruthy();
+    });
+
+    fireEvent.press(screen.getByText('Export Account Data'));
+    await waitFor(() => {
+      expect(JSON.parse(String((share.mock.calls[1]?.[0] as { message: string }).message)).sessions.total).toBe(2);
       expect(api.exportAccountData).toHaveBeenCalledWith(auth);
       expect(screen.getByText('Export ready: 2 sessions, 1 billing events.')).toBeTruthy();
     });

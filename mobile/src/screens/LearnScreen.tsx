@@ -123,6 +123,16 @@ export function LearnScreen(props: LearnScreenProps) {
     await Linking.openURL(url);
   }
 
+  // Home, Progress and Profile show the plan too, and stay mounted behind this tab.
+  async function refreshPlan() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.today(props.userId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.learningPath(props.userId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.progress(props.userId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.entitlement(props.userId) })
+    ]);
+  }
+
   async function upgradeToPro() {
     setStatus(null);
     setError(null);
@@ -136,10 +146,7 @@ export function LearnScreen(props: LearnScreenProps) {
         purchaseToken: purchase.purchaseToken
       });
       setStatus(purchase.sandbox ? 'Moneta Pro unlocked in sandbox mode.' : 'Moneta Pro unlocked.');
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.today(props.userId) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.learningPath(props.userId) })
-      ]);
+      await refreshPlan();
     } catch (reason) {
       setError(formatError(reason));
     } finally {
@@ -165,10 +172,7 @@ export function LearnScreen(props: LearnScreenProps) {
         purchaseToken: restored.purchaseToken
       });
       setStatus(restored.sandbox ? 'Moneta Pro restored (sandbox mode).' : 'Moneta Pro restored.');
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.today(props.userId) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.learningPath(props.userId) })
-      ]);
+      await refreshPlan();
     } catch (reason) {
       setError(formatError(reason));
     } finally {

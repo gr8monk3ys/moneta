@@ -11,6 +11,7 @@ import { useAuth } from '../providers/AuthProvider';
 import { HomeScreen } from '../screens/HomeScreen';
 import { LearnScreen } from '../screens/LearnScreen';
 import { LessonPlayerScreen } from '../screens/LessonPlayerScreen';
+import { PlacementScreen } from '../screens/PlacementScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { ProgressScreen } from '../screens/ProgressScreen';
 import { ReviewPlayerScreen } from '../screens/ReviewPlayerScreen';
@@ -72,6 +73,7 @@ function HomeRoute() {
       auth={toAuthContext(auth.auth, auth.updateTokens, auth.logout)}
       onOpenLesson={(lessonId) => parent?.navigate('LessonPlayer', { lessonId })}
       onStartReviews={() => parent?.navigate('ReviewPlayer')}
+      onStartPlacement={() => parent?.navigate('Placement')}
     />
   );
 }
@@ -183,6 +185,31 @@ function ReviewPlayerRoute(props: ReviewPlayerRouteProps) {
   );
 }
 
+type PlacementRouteProps = NativeStackScreenProps<AppStackParamList, 'Placement'>;
+
+function PlacementRoute(props: PlacementRouteProps) {
+  const auth = useAuth();
+  const queryClient = useQueryClient();
+
+  if (!auth.auth) {
+    return null;
+  }
+
+  const userId = auth.auth.userId;
+
+  return (
+    <PlacementScreen
+      auth={toAuthContext(auth.auth, auth.updateTokens, auth.logout)}
+      onExit={(updated) => {
+        if (updated) {
+          invalidateAfterSession(queryClient, userId);
+        }
+        props.navigation.goBack();
+      }}
+    />
+  );
+}
+
 // Exposed for focused navigator tests so query invalidation branches can be verified without full-stack navigation setup.
 export const __testables = {
   toAuthContext,
@@ -202,6 +229,11 @@ export function AppNavigator() {
       <Stack.Screen
         name="ReviewPlayer"
         component={ReviewPlayerRoute}
+        options={{ presentation: 'modal' }}
+      />
+      <Stack.Screen
+        name="Placement"
+        component={PlacementRoute}
         options={{ presentation: 'modal' }}
       />
     </Stack.Navigator>

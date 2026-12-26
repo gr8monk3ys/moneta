@@ -13,6 +13,7 @@ interface HomeProps {
   auth: AuthContext;
   onOpenLesson: (lessonId: string) => void;
   onStartReviews: () => void;
+  onStartPlacement: () => void;
 }
 
 function formatError(error: unknown): string {
@@ -215,6 +216,16 @@ export function HomeScreen(props: HomeProps) {
             : (today ? 'No lesson available right now.' : 'Loading lesson…')}
         </Text>
       </View>
+
+      {progress && progress.totalSkills === 0 && progress.currentLevel === 'F1' ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Know some of this already?</Text>
+          <Text style={styles.cardLine}>Answer 12 quick questions and start at the level that fits you.</Text>
+          <Pressable style={styles.secondaryButton} onPress={props.onStartPlacement} disabled={loading}>
+            <Text style={styles.secondaryButtonText}>Take the Placement Check</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Today’s Reviews</Text>

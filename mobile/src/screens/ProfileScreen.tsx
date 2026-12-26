@@ -12,6 +12,7 @@ import {
   type Entitlement,
   type EntitlementResponse
 } from '../lib/api';
+import { saveAccountExport } from '../lib/accountExport';
 import { queryKeys } from '../lib/queryKeys';
 import { openLegalDoc, type LegalDocKey } from '../lib/legal';
 import { disconnectStoreBilling, restoreLatestSubscription } from '../lib/storeBilling';
@@ -113,6 +114,11 @@ export function ProfileScreen(props: ProfileProps) {
       });
 
       queryClient.setQueryData(queryKeys.entitlement(props.userId), response);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.today(props.userId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.learningPath(props.userId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.progress(props.userId) })
+      ]);
       if (response.entitlement.plan === 'pro') {
         showMessage(restoredPurchase.sandbox ? 'Pro access restored (sandbox).' : 'Pro access restored.', 'success');
       } else {
@@ -142,6 +148,10 @@ export function ProfileScreen(props: ProfileProps) {
       setState({ exporting: true, message: null, showDeleteModal: false });
 
       const snapshot = await exportAccountData(props.auth);
+      if (!(await saveAccountExport(snapshot))) {
+        showMessage('Export cancelled. Nothing was saved.', 'neutral');
+        return;
+      }
       showMessage(`Export ready: ${snapshot.sessions.total} sessions, ${snapshot.billing.webhookEventsProcessed} billing events.`, 'success');
     } catch (error) {
       showMessage(formatError(error), 'error');
