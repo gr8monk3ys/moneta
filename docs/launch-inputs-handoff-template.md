@@ -100,7 +100,7 @@ Related docs:
 - Review test account email:
   - `<fill here>`
 - Review test account password:
-  - `<fill here>`
+  - in App Store Connect only, never written here
 
 ### Google Play
 

@@ -11,7 +11,7 @@ This checklist defines the minimum controls required before promoting Moneta to 
 - [ ] `NODE_ENV=production ./scripts/production-readiness-check.sh` passes with real environment configuration.
 - [ ] Secrets are provisioned via environment variables (no hardcoded values in code or manifests).
 - [ ] Metrics auth token and CORS allowlist are configured for production.
-- [ ] At least one billing provider integration is configured for production (Apple or Google).
+- [ ] At least one billing provider integration is configured for production (Apple or Google), or `SUBSCRIPTIONS=disabled` is set on purpose.
 
 ## P1 (first 1-2 sprints after launch)
 

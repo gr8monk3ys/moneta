@@ -92,7 +92,7 @@ Tracked env templates are also available:
   - Used in:
     - `docs/store-submission/app-store-connect-metadata-template.md`
 
-- [ ] App review test account password
+- [ ] App review test account password (App Store Connect only, never in this repo)
   - Used in:
     - `docs/store-submission/app-store-connect-metadata-template.md`
 
