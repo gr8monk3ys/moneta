@@ -71,7 +71,11 @@ function getNextLessonForLevelFromCurriculum(curriculum: Lesson[], level: Lesson
 }
 
 function getNextLessonForProgressFromCurriculum(user: UserProfile, curriculum: Lesson[]): Lesson | undefined {
-  return curriculum.find((lesson) => !isLessonCompleted(user, lesson.lessonId));
+  const remaining = curriculum.filter((lesson) => !isLessonCompleted(user, lesson.lessonId));
+  // Start where placement put the learner. With nothing left from there up (or it is Pro-only), take the
+  // hardest level that remains; curriculum is sorted, so that is the last lesson's level.
+  return remaining.find((lesson) => levelRank[lesson.level] >= levelRank[user.currentLevel])
+    ?? remaining.find((lesson) => lesson.level === remaining.at(-1)?.level);
 }
 
 export function listCurriculum(includePremium: boolean): Lesson[] {

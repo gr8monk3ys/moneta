@@ -28,7 +28,7 @@ interface LessonSection {
 interface LessonRowProps {
   item: PathLesson;
   nextLessonId: string | null;
-  onLocked: (message: string) => void;
+  onLocked: () => void;
   onOpenLesson: (lessonId: string) => void;
 }
 
@@ -44,7 +44,7 @@ function LessonRow(props: LessonRowProps) {
       style={[styles.node, isNext && styles.activeNode, locked && styles.lockedNode, completed && styles.completedNode]}
       onPress={() => {
         if (locked) {
-          onLocked('Unlock Pro to open this lesson.');
+          onLocked();
           return;
         }
         onOpenLesson(item.lessonId);
@@ -123,6 +123,16 @@ export function LearnScreen(props: LearnScreenProps) {
     await Linking.openURL(url);
   }
 
+  // Home, Progress and Profile show the plan too, and stay mounted behind this tab.
+  async function refreshPlan() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.today(props.userId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.learningPath(props.userId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.progress(props.userId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.entitlement(props.userId) })
+    ]);
+  }
+
   async function upgradeToPro() {
     setStatus(null);
     setError(null);
@@ -136,10 +146,7 @@ export function LearnScreen(props: LearnScreenProps) {
         purchaseToken: purchase.purchaseToken
       });
       setStatus(purchase.sandbox ? 'Moneta Pro unlocked in sandbox mode.' : 'Moneta Pro unlocked.');
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.today(props.userId) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.learningPath(props.userId) })
-      ]);
+      await refreshPlan();
     } catch (reason) {
       setError(formatError(reason));
     } finally {
@@ -165,10 +172,7 @@ export function LearnScreen(props: LearnScreenProps) {
         purchaseToken: restored.purchaseToken
       });
       setStatus(restored.sandbox ? 'Moneta Pro restored (sandbox mode).' : 'Moneta Pro restored.');
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.today(props.userId) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.learningPath(props.userId) })
-      ]);
+      await refreshPlan();
     } catch (reason) {
       setError(formatError(reason));
     } finally {
@@ -181,6 +185,7 @@ export function LearnScreen(props: LearnScreenProps) {
   const nextLesson = today?.nextLesson?.title ?? null;
   const nextLessonId = today?.nextLesson?.lessonId ?? null;
   const advancedTracksUnlocked = Boolean(today?.features?.advancedTracks);
+  const subscriptionsAvailable = today?.subscriptionsAvailable !== false;
   const planLabel = today?.entitlement?.plan === 'pro' ? 'Pro' : 'Free';
   const loading = billingBusy || todayQuery.isPending || pathQuery.isPending;
   const priceCopy = priceLabel === 'Sandbox'
@@ -220,10 +225,12 @@ export function LearnScreen(props: LearnScreenProps) {
     <LessonRow
       item={item}
       nextLessonId={nextLessonId}
-      onLocked={setError}
+      onLocked={() => setError(subscriptionsAvailable
+        ? 'Unlock Pro to open this lesson.'
+        : 'This lesson opens with Moneta Pro, which is not available yet.')}
       onOpenLesson={props.onOpenLesson}
     />
-  ), [nextLessonId, props.onOpenLesson]);
+  ), [nextLessonId, props.onOpenLesson, subscriptionsAvailable]);
 
   return (
     <SectionList
@@ -241,7 +248,14 @@ export function LearnScreen(props: LearnScreenProps) {
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {status ? <Text style={styles.success}>{status}</Text> : null}
 
-          {!advancedTracksUnlocked ? (
+          {today && !advancedTracksUnlocked && !subscriptionsAvailable ? (
+            <View style={styles.paywall}>
+              <Text style={styles.paywallTitle}>Moneta Pro is not available yet</Text>
+              <Text style={styles.paywallBody}>Every lesson on the Core Path is free and open now.</Text>
+            </View>
+          ) : null}
+
+          {!advancedTracksUnlocked && subscriptionsAvailable ? (
             <View style={styles.paywall}>
               <Text style={styles.paywallTitle}>Unlock Pro to access advanced tracks</Text>
               <Text style={styles.paywallBody}>

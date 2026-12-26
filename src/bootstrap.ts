@@ -116,13 +116,16 @@ async function createRateLimitResources(nodeEnv: string): Promise<RateLimitResou
   });
   await client.connect();
 
-  const createStore = (): Store => new RedisStore({
+  // Each limiter needs its own prefix: on a shared one every API call also counts
+  // against the much lower sign-in limit.
+  const createStore = (prefix: string): Store => new RedisStore({
+    prefix,
     sendCommand: (...args: string[]) => client.sendCommand(args)
   });
 
   return {
-    authLimiterStore: createStore(),
-    apiLimiterStore: createStore(),
+    authLimiterStore: createStore('rl:auth:'),
+    apiLimiterStore: createStore('rl:api:'),
     close: async () => {
       await client.quit();
     }
@@ -189,6 +192,7 @@ export async function bootstrapFromEnv(): Promise<BootstrappedApp> {
     jwtRefreshTtlSeconds,
     allowedOrigins,
     metricsToken,
+    cronSecret: process.env.CRON_SECRET?.trim() || undefined,
     trustProxy,
     authLimiterStore: rateLimitResources.authLimiterStore,
     apiLimiterStore: rateLimitResources.apiLimiterStore

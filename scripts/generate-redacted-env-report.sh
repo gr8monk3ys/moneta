@@ -86,6 +86,8 @@ print_var_row DATABASE_URL
 print_var_row CORS_ORIGINS
 print_var_row TRUST_PROXY
 print_var_row RATE_LIMIT_REDIS_URL
+print_var_row EMAIL_DELIVERY
+print_var_row SUBSCRIPTIONS
 print_var_row BILLING_ALLOW_SANDBOX_PURCHASES
 print_var_row EXPO_PUBLIC_API_BASE_URL
 print_var_row EXPO_PUBLIC_IOS_SUBSCRIPTION_PRODUCT_IDS
@@ -102,6 +104,7 @@ echo '| --- | --- | --- | --- |'
 print_secret_row JWT_SECRET 32
 print_secret_row JWT_REFRESH_SECRET 32
 print_secret_row METRICS_TOKEN 24
+print_secret_row CRON_SECRET 24
 print_secret_row BILLING_WEBHOOK_SECRET 24
 print_secret_row APPLE_SHARED_SECRET 16
 print_secret_row GOOGLE_PLAY_SERVICE_ACCOUNT_JSON 32

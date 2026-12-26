@@ -112,6 +112,19 @@ describe('data test helpers', () => {
     )).toBeLessThan(0);
   });
 
+  it('starts a learner at their placed level, or at the hardest open level below it', () => {
+    const curriculum = [
+      makeLesson({ lessonId: 'lesson-f1-001', level: 'F1' }),
+      makeLesson({ lessonId: 'lesson-f3-001', level: 'F3' }),
+      makeLesson({ lessonId: 'lesson-f3-002', level: 'F3' })
+    ];
+    const next = (currentLevel: 'F2' | 'F6') =>
+      dataTestables.getNextLessonForProgressFromCurriculum({ ...makeUser(), currentLevel }, curriculum)?.lessonId;
+
+    expect(next('F2')).toBe('lesson-f3-001');
+    expect(next('F6')).toBe('lesson-f3-001');
+  });
+
   it('finds the next lesson by exact level, fallback level, and user progress', () => {
     const curriculum = [
       makeLesson({ lessonId: 'lesson-f1-001', level: 'F1' }),

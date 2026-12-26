@@ -13,6 +13,7 @@ import {
   logoutAll,
   probeBackend,
   refresh,
+  refreshSession,
   register,
   repairStreak,
   requestPasswordReset,
@@ -126,6 +127,27 @@ describe('mobile api auth retry', () => {
 
     await expect(fetchProgress('user-1', auth)).rejects.toBeTruthy();
     expect(onAuthInvalidated).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['the server is busy', async () => ({ ok: false, status: 429, json: async () => ({ error: 'Too many requests' }) }) as Response],
+    ['the connection drops', async () => { throw new TypeError('Network request failed'); }]
+  ])('keeps the session when the refresh fails because %s', async (_reason, failRefresh) => {
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => (
+      String(input).endsWith('/api/auth/refresh')
+        ? failRefresh()
+        : { ok: false, status: 401, json: async () => ({ error: 'Invalid token' }) } as Response
+    ));
+    const auth: AuthContext = {
+      accessToken: 'expired-access',
+      refreshToken: 'live-refresh',
+      onTokensUpdated: jest.fn(),
+      onAuthInvalidated: jest.fn()
+    };
+
+    await expect(fetchProgress('user-1', auth)).rejects.toBeTruthy();
+    await expect(refreshSession(auth)).rejects.toBeTruthy();
+    expect(auth.onAuthInvalidated).not.toHaveBeenCalled();
   });
 
   it('treats an HTTP 401 status as an auth error and refreshes once', async () => {

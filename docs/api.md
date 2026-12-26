@@ -66,14 +66,20 @@ Deletes the authenticated account and related lifecycle data.
 ## Protected routes
 All routes below require `Authorization: Bearer <access-token>`.
 
+### `GET /api/onboarding/placement`
+Returns the placement check: `questions`, two multiple-choice questions per level (`itemId`, `prompt`, `choices`), without answer keys.
+
 ### `POST /api/onboarding/placement`
-Calculates and stores finance level from placement results for the authenticated user.
+Stores the finance level for the authenticated user. A re-run never lowers it, and `nextLesson` starts at that level.
+- Body: `answers` (`[{ itemId, answer }]`, graded on the server; unanswered questions count as wrong), or `correctAnswers` and `totalQuestions`.
+- Returns `level`, `correctAnswers` and `totalQuestions`.
 
 ### `GET /api/learn/today/:userId`
 Returns reviews that are currently due (based on persisted per-skill schedule) and next recommended lesson. `:userId` must match token subject.
 - Includes `entitlement` and `features` so clients can render free-vs-pro limits.
 - Free users are limited to a capped due-review queue (`features.maxDueReviews`), while active Pro users receive the full queue.
 - `nextLesson` returns lesson metadata only (no answer keys).
+- `subscriptionsAvailable` is `false` when the server runs with `SUBSCRIPTIONS=disabled`; the app then hides every purchase button.
 
 ### `GET /api/learn/path/:userId`
 Returns curriculum path metadata for the authenticated user.

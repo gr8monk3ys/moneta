@@ -27,6 +27,7 @@ This is a pragmatic checklist to validate Moneta’s core user flows before stor
 ## Home flow
 
 - [ ] Home loads progress, next lesson, and today’s reviews.
+- [ ] A new account is offered the placement check; finishing it moves the next lesson to the placed level.
 - [ ] “Start Next Lesson” opens lesson player for the expected lesson.
 - [ ] “Start Reviews” opens review player and displays due reviews when available.
 
@@ -61,7 +62,7 @@ Use `docs/store-billing-qa-matrix-template.md` as the evidence matrix.
 
 ## Account export + deletion (store policy)
 
-- [ ] Export account data succeeds and shows a confirmation message.
+- [ ] Export account data opens the share sheet with the data; dismissing it says nothing was saved.
 - [ ] Delete account requires explicit confirmation and completes successfully.
 - [ ] After deletion, user is logged out and cannot access protected endpoints.
 

@@ -4,14 +4,52 @@ name: Deploy Staging
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: moneta-staging-deploy
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # Secrets can't be read in a job-level `if`, so this job reads them and says whether to go on.
+  configured:
     runs-on: ubuntu-latest
     environment: staging
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check staging secrets
+        id: check
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
+          METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
+          CORS_ORIGINS: ${{ secrets.CORS_ORIGINS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
+        run: |
+          set -euo pipefail
+          result="$(./scripts/staging-configured.sh)"
+          echo "$result" >> "$GITHUB_OUTPUT"
+          if [ "$result" = "configured=false" ]; then
+            echo "::notice::No staging secrets are set, so there is nothing to deploy. See docs/staging-environment-setup.md."
+          fi
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: configured
+    if: ${{ needs.configured.outputs.configured == 'true' }}
+    environment: staging
+    outputs:
+      release_id: ${{ steps.release.outputs.value }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,7 +100,9 @@ jobs:
   rollback:
     runs-on: ubuntu-latest
     needs: deploy
-    if: ${{ needs.deploy.result == 'failure' }}
+    # failure() is needed: without a status function GitHub skips a job whose `needs` failed.
+    # An empty release_id means the preflight stopped the run before anything was deployed.
+    if: ${{ failure() && needs.deploy.result == 'failure' && needs.deploy.outputs.release_id != '' }}
     environment: staging
     steps:
       - name: Checkout
@@ -75,4 +115,5 @@ jobs:
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           DEPLOY_SERVICE_NAME: ${{ secrets.DEPLOY_SERVICE_NAME }}
+          RELEASE_ID: ${{ needs.deploy.outputs.release_id }}
         run: ./scripts/rollback.sh

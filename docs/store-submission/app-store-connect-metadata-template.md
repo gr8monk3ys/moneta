@@ -90,7 +90,7 @@ Use the following as the baseline reviewer note:
 
 - Backend base URL: https://moneta-opal-alpha.vercel.app
 - Test account email: `<...>`
-- Test account password: `<...>`
+- Test account password: typed into App Store Connect only, never written in this repo
 - Notes:
   - Moneta is a finance education app with short lessons, review sessions, and subscription-gated advanced content.
   - After sign-in, the `Home` tab shows progress, streak, daily reviews, and the next recommended lesson.

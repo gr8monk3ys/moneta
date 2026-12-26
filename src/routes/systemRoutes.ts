@@ -34,15 +34,16 @@ export function registerSystemRoutes(app: express.Express, deps: RouteDeps): voi
 
   // Cron-driven replacement for the long-lived server's setInterval pruner:
   // serverless instances have no reliable timers, so a scheduler calls this
-  // instead. Guarded by the same bearer token as /metrics.
+  // instead. Vercel's cron sends `Bearer <CRON_SECRET>`; the /metrics token works too.
   app.get('/internal/prune-refresh-tokens', (req: Request, res: Response, next: NextFunction) => {
-    if (!deps.metricsToken) {
+    const accepted = [deps.cronSecret, deps.metricsToken].filter((token) => token !== undefined);
+    if (accepted.length === 0) {
       next(new ApiError(404, 'Not found'));
       return;
     }
 
     const authorization = req.header('authorization');
-    if (!authorization || !timingSafeStringEqual(authorization, `Bearer ${deps.metricsToken}`)) {
+    if (!authorization || !accepted.some((token) => timingSafeStringEqual(authorization, `Bearer ${token}`))) {
       next(new ApiError(401, 'Unauthorized'));
       return;
     }
