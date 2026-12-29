@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/gr8monk3ys/moneta/compare/v1.4.0...v1.4.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **mobile:** take the patched minimatch 11.0.10 ([#154](https://github.com/gr8monk3ys/moneta/issues/154)) ([600eac7](https://github.com/gr8monk3ys/moneta/commit/600eac7ef5cffc2c6da79c702a076e996e7d7c89))
+
 ## [1.4.0](https://github.com/gr8monk3ys/moneta/compare/v1.3.0...v1.4.0) (2026-12-11)
 
 
